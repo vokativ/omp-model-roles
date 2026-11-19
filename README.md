@@ -1,6 +1,6 @@
 # OMP model roles: a reasoned setup you can adapt
 
-**Snapshot: 2026-11-14 · v44** (verified on omp 18.18.8). Stale after ~4-6 weeks, or right away if
+**Snapshot: 2026-11-19 · v45** (verified on omp 19.0.0). Stale after ~4-6 weeks, or right away if
 a model below is missing from `omp models`.
 
 This is the owner's [OMP](https://github.com/can1357/oh-my-pi) role and fallback configuration
@@ -59,15 +59,15 @@ whether I want the optional custom roles, and apply nothing until I confirm.
 |---|---|---|---|
 | `default` | the main session | GLM-5.3 (`mistral/zai-glm-5-3`) → Sonnet 5.5 | Fastest in the OMP tool probe (7.6 s vs 21.6/34.6 s for Gemini 3.8 Flash low/high, ~9 s for Sonnet), and it keeps everyday turns off the Claude pool. It is text-only, so images go through `vision`. |
 | `smol` | prewalk / plan-yolo execution target, Ctrl+P cycle, agents bound to `@smol` | Sonnet 5.5 → GLM-5.3 Flash → GPT-6 Luna → Grok Build | Here `smol` implements after Opus has planned, so it needs a capable model. With a small main pool, use GLM-5.3 Flash or Luna instead. |
-| `slow` | deep reasoning (`@slow`), the `architect` agent | Opus 5.5 → Sol 6.1 → Grok 4.7 | Strongest depth model on the largest pool. Each fallback is the depth model of another subscription. |
+| `slow` | deep reasoning (`@slow`), the `architect` agent | Opus 5.5 → Sol 6.2 → Grok 4.7 | Strongest depth model on the largest pool. Each fallback is the depth model of another subscription. |
 | `plan` | the model used while plan mode is active | same chain as `slow` | Planning gets the same depth as `slow`. |
-| `task` | `task` subagents | Sonnet 5.5 → Sol 6.1 → GLM-5.3 → Grok Build | Kept over GLM-5.3 and Gemini 3.8 Flash after a head-to-head ([research](research/TASK-ROLE-EVALUATION.md)). |
-| `vision` | answering image questions for text-only models (`read` on an image) | Sonnet 5.5 → Sol 6.1 → Mistral Large 4 → Grok 4.7 | Reads images natively, so `read` on an image works for text-only default models. |
+| `task` | `task` subagents | Sonnet 5.5 → Sol 6.2 → GLM-5.3 → Grok Build | Kept over GLM-5.3 and Gemini 3.8 Flash after a head-to-head ([research](research/TASK-ROLE-EVALUATION.md)). |
+| `vision` | answering image questions for text-only models (`read` on an image) | Sonnet 5.5 → Sol 6.2 → Mistral Large 4 → Grok 4.7 | Reads images natively, so `read` on an image works for text-only default models. |
 | `commit` | `omp commit` messages | Haiku 5.5 (low) → Luna → Grok Build | 5.6 s vs 44.8 s for Grok Build on the same commit. Short, bounded work. |
 | `tiny` | session titles and small jobs; `sonic` subagents (override below) | Haiku 5.5 (low) → GLM-5.3 Flash → Luna → Grok Composer 2.5 Fast | Cheapest capable model for frequent tiny calls. |
 | `widget` | live widgets for background jobs | Haiku 5.5 (low) → Grok Composer 2.5 Fast | If unassigned, it resolves like `smol` (Sonnet), which is wasteful for status widgets. |
 | `advisor` | the per-turn advisor, **only if `advisor.enabled`** (off by default and here) | Haiku 5.5 (low) → Luna → Grok Build | A cheap reviewer. It does nothing unless you enable it. |
-| `judge` | semantic `find`, the `auto` thinking level, auto-prewalk, `judge()` in eval, smart stop detection | TypeSafe Jev 1.14 → OpenRouter Jev 1.14 → Jev 1.13 → Liquid d1.1 | Needs a native judgment API. No chat subscription includes one; see [Judge options](#judge-options). |
+| `judge` | semantic `find`, the `auto` thinking level, auto-prewalk, `judge()` in eval, smart stop detection | TypeSafe Jev 1.14 → OpenRouter Jev 1.14 → Jev 1.13 → Liquid d1.2 | Needs a native judgment API. No chat subscription includes one; see [Judge options](#judge-options). |
 
 Overrides: `task.agentModelOverrides.sonic: "@tiny"` sends bundled `sonic` workers to Haiku
 instead of Sonnet.
@@ -87,7 +87,7 @@ Other settings in the overlay:
 
 | Login (owner's plan) | What it carries here | Without it |
 |---|---|---|
-| `anthropic` (Claude Max 5x, $100) | `smol`/`slow`/`plan`/`task` primaries, Haiku for `commit`/`tiny`/`widget`, many hops | `slow`/`plan` → `openai-codex/gpt-6.1-sol`; `task`/`smol` → Sol or GLM-5.3; `commit`/`tiny`/`widget` → Luna or GLM-5.3 Flash. Remove the `anthropic/*` hops. Claude Pro is a fifth of Max 5x, so keep it to one or two roles. |
+| `anthropic` (Claude Max 5x, $100) | `smol`/`slow`/`plan`/`task` primaries, Haiku for `commit`/`tiny`/`widget`, many hops | `slow`/`plan` → `openai-codex/gpt-6.2-sol`; `task`/`smol` → Sol or GLM-5.3; `commit`/`tiny`/`widget` → Luna or GLM-5.3 Flash. Remove the `anthropic/*` hops. Claude Pro is a fifth of Max 5x, so keep it to one or two roles. |
 | `openai-codex` (ChatGPT Plus, $20) | first fallback of the depth chains, Luna hops | Delete those hops; nothing else depends on them. |
 | `xai-oauth` (X Premium, $8) | last hop of most chains | Delete those hops. |
 | `mistral` (Education plan, $5.99) | `default` primary, GLM hops, Large 4 `vision` hop | `default` → Sonnet 5.5, which is what `default` already runs on whenever Mistral returns 402. Delete the `mistral/*` hops and the GLM compaction threshold. |
@@ -121,10 +121,10 @@ thinking partner on Fable. Skip them unless you want that workflow.
 
 | Role / agent | Model → fallbacks | Purpose |
 |---|---|---|
-| `review` + bundled `reviewer` (`task.agentModelOverrides.reviewer: "@review"`) | Sol 6.1 → Grok 4.7 → GLM-5.3 | PR/diff review by a family other than the author's ([evaluation](research/REVIEW-ROLE-EVALUATION.md)) |
-| `security` + bundled `security-reviewer` | Sonnet 5.5 → Sol 6.1 → Grok 4.7 | vulnerability hunting |
-| `critical` + [agents/critical.md](agents/critical.md) | Sol 6.1 → Grok 4.7 | adversarial go/no-go before releases, migrations, and destructive commands |
-| `sage` + [agents/sage.md](agents/sage.md) | Fable 5.2 → Opus 5.5 → Sol 6.1 → Grok 4.7 (model-level `anthropic/claude-fable-*` chains) | thinking partner; Fable needs Claude Max |
+| `review` + bundled `reviewer` (`task.agentModelOverrides.reviewer: "@review"`) | Sol 6.2 → Grok 4.7 → GLM-5.3 | PR/diff review by a family other than the author's ([evaluation](research/REVIEW-ROLE-EVALUATION.md); Sol 6.2 swap: [refresh](research/MODEL-REFRESH-2026-11-19.md)) |
+| `security` + bundled `security-reviewer` | Sonnet 5.5 → Sol 6.1 → Grok 4.7 | vulnerability hunting; the hop stays on 6.1 because 6.2 ships tighter cyber safeguards (more refusals) |
+| `critical` + [agents/critical.md](agents/critical.md) | Sol 6.2 → Grok 4.7 | adversarial go/no-go before releases, migrations, and destructive commands |
+| `sage` + [agents/sage.md](agents/sage.md) | Fable 5.2 → Opus 5.5 → Sol 6.2 → Grok 4.7 (model-level `anthropic/claude-fable-*` chains) | thinking partner; Fable needs Claude Max |
 | [agents/architect.md](agents/architect.md) | binds to `@slow` (no extra role) | read-only design/implementation review |
 
 **To skip them:** remove `review`, `security`, `critical`, and `sage` from `modelRoles`. Remove their

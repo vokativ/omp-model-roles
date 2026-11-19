@@ -388,6 +388,14 @@ The persistent setting is `omp config set extendedContext false` (v40); start a 
 session after importing it. OMP also exposes `/extended-context on|off|status` in its
 interactive UI. Do not fake a larger provider limit through `models.yml`.
 
+### Model refresh, 2026-11-19 (v45)
+
+Catalog refresh showed `gpt-6.2-sol`/`gpt-6.2-astra` (OpenAI, 2026-11-17) and `liquid/d1.2` (2026-11-16) as the only
+newer models for anything the setup uses; everything else is already the newest. Sol 6.2 accepted on the Plus
+login (7-day meter 7.0% before and after the one-line probe). Mistral EDU allowance returned 402
+`billing_vibe_budget_exhausted` again, so `default` ran on Sonnet 5.5 until the 1st. Details and
+sources: [research/MODEL-REFRESH-2026-11-19.md](research/MODEL-REFRESH-2026-11-19.md).
+
 ## Daily workflow: choose the job, not a committee
 
 | Need | Normal choice |
@@ -482,7 +490,7 @@ Three more were added in v37/v37.1 and **never appear in `omp usage`**:
   tier). Used by the `judge` role as the primary (`typesafe/jev-1.14.0`). Without it, set `judge` to
   `openrouter/typesafe/jev-1.14` (the v37 setup) before importing.
 - `openrouter`: an OpenRouter API key with prepaid credit, funded separately from TypeSafe. Since v37.1 it is
-  used only for the `judge` fallbacks (Jev via OpenRouter, then Liquid d1.1); without both it and a working
+  used only for the `judge` fallbacks (Jev via OpenRouter, then Liquid d1.2); without both it and a working
   TypeSafe login, `find` stays disabled under `find.enabled: auto`.
 
 Verify these three with `omp models mistral --json` and `omp models --kind judge --json` (see README's Verify).

@@ -40,7 +40,7 @@ either from a preview:
 - **`judge`:** the model-kind `judge` role may keep an already credentialed native
   judgment route (currently direct `typesafe/jev-1.14.0` via an existing `/login typesafe`
   API key, with native fallbacks `openrouter/typesafe/jev-1.14`,
-  `openrouter/typesafe/jev-1.13`, and `openrouter/liquid/d1.1` billed to OpenRouter
+  `openrouter/typesafe/jev-1.13`, and `openrouter/liquid/d1.2` billed to OpenRouter
   prepaid credit). Label it as separately funded API-key use outside the four
   subscriptions.
 - **Mistral hops and the owner-chosen default primary:** an existing `mistral` plan login

@@ -1,16 +1,16 @@
 ## OMP model-role export — comprehensive quota-aware allocation
-## Generated: 2026-11-14 · Snapshot version: 44
+## Generated: 2026-11-19 · Snapshot version: 45
 ## Stale? See research/RESEARCH-PLAYBOOK.md's staleness check before importing or re-deriving.
 ## Version history and rationale per version: CHANGELOG.md.
 ##
 ## Assumes these logins exist on the target machine:
 ##   - anthropic        (Claude Max 5x, $100/mo — primary workhorse and depth pool: task/smol/slow/plan/security/sage; Haiku for tiny/commit/widget/sonic; Sonnet 5.5 also last default hop and first vision fallback)
-##   - openai-codex      (ChatGPT Plus, $20/mo — critical + review primary (gpt-6.1-sol); first fallback in slow/plan/security/task and first fallback in vision; Luna in smol/tiny/commit/advisor)
+##   - openai-codex      (ChatGPT Plus, $20/mo — critical + review primary (gpt-6.2-sol); first fallback in slow/plan/task and first fallback in vision (security keeps gpt-6.1-sol); Luna in smol/tiny/commit/advisor)
 ##   - google-antigravity (Google AI Pro, ~$20/mo — no role or chain uses it since v44; only generate_image resolves models on its own)
 ##   - xai-oauth         (X Premium, $8/mo bundled SuperGrok credits — last-tier fallbacks; Grok Build/Composer end the cheap chains)
 ##   - mistral           (Mistral EDU/student Pro plan key via /login mistral — default primary GLM-5.3 (v38) plus fallback hops: smol/tiny GLM-5.3 Flash, task/review GLM-5.3, vision Large 4; no omp usage meter)
 ##   - typesafe          (API key with prepaid credit via /login typesafe — judge primary: typesafe/jev-1.14.0)
-##   - openrouter        (API key with prepaid credit — judge fallbacks only: Jev via OpenRouter Decisions, then Liquid d1.1)
+##   - openrouter        (API key with prepaid credit — judge fallbacks only: Jev via OpenRouter Decisions, then Liquid d1.2)
 
 modelRoles:
   # --- Core Built-in Chat Roles ---
@@ -29,9 +29,9 @@ modelRoles:
   judge: typesafe/jev-1.14.0
 
   # --- Custom Workflow, Review & Architecture Roles ---
-  review: openai-codex/gpt-6.1-sol
+  review: openai-codex/gpt-6.2-sol
   security: anthropic/claude-sonnet-5-5
-  critical: openai-codex/gpt-6.1-sol
+  critical: openai-codex/gpt-6.2-sol
   sage: anthropic/claude-fable-5-2
 task:
   agentModelOverrides:
@@ -48,17 +48,17 @@ retry:
       - openai-codex/gpt-6-luna
       - xai-oauth/grok-build
     slow:
-      - openai-codex/gpt-6.1-sol
+      - openai-codex/gpt-6.2-sol
       - xai-oauth/grok-4.7
     plan:
-      - openai-codex/gpt-6.1-sol
+      - openai-codex/gpt-6.2-sol
       - xai-oauth/grok-4.7
     task:
-      - openai-codex/gpt-6.1-sol
+      - openai-codex/gpt-6.2-sol
       - mistral/zai-glm-5-3
       - xai-oauth/grok-build
     vision:
-      - openai-codex/gpt-6.1-sol
+      - openai-codex/gpt-6.2-sol
       - mistral/mistral-large-4
       - xai-oauth/grok-4.7
     commit:
@@ -77,7 +77,7 @@ retry:
       # Natives only: once a credentialed native judge fails, OMP never falls back to a prompted chat model.
       - openrouter/typesafe/jev-1.14
       - openrouter/typesafe/jev-1.13
-      - openrouter/liquid/d1.1
+      - openrouter/liquid/d1.2
     review:
       - xai-oauth/grok-4.7
       - mistral/zai-glm-5-3
@@ -88,20 +88,20 @@ retry:
       - xai-oauth/grok-4.7
     sage:
       # Active only while sage's primary is Opus; a Fable primary uses the model-level chain below.
-      - openai-codex/gpt-6.1-sol
+      - openai-codex/gpt-6.2-sol
       - xai-oauth/grok-4.7
     # Model-level chains outrank role chains in OMP: with sage on Fable, THIS chain is sage's failover.
     anthropic/claude-fable-5-2:
       - anthropic/claude-opus-5-5
-      - openai-codex/gpt-6.1-sol
+      - openai-codex/gpt-6.2-sol
       - xai-oauth/grok-4.7
     anthropic/claude-fable-5-1:
       - anthropic/claude-opus-5-5
-      - openai-codex/gpt-6.1-sol
+      - openai-codex/gpt-6.2-sol
       - xai-oauth/grok-4.7
     anthropic/claude-fable-5:
       - anthropic/claude-opus-5-5
-      - openai-codex/gpt-6.1-sol
+      - openai-codex/gpt-6.2-sol
       - xai-oauth/grok-4.7
   usageAwareFallback: true
   usageReservePolicy: "auto"

@@ -2,6 +2,21 @@
 
 Version history of `model-roles.yml`, newest first. Rationale and evidence live in `research/`.
 
+## v45
+
+Model refresh after `omp models refresh` on omp 19.0.0 (owner request, 2026-11-19). Evidence and limits:
+`research/MODEL-REFRESH-2026-11-19.md`.
+
+- `openai-codex/gpt-6.1-sol` -> `openai-codex/gpt-6.2-sol` in `review` and `critical` (primaries) and in the
+  `slow`, `plan`, `task`, `vision`, `sage` and three model-level `anthropic/claude-fable-*` chains.
+- `retry.fallbackChains.security` keeps `openai-codex/gpt-6.1-sol`: 6.2 ships tighter cyber safeguards.
+- `retry.fallbackChains.judge` last hop `openrouter/liquid/d1.1` -> `openrouter/liquid/d1.2` (d1.1 is deprecated
+  on Liquid's API; d1.2 answered a probe through OpenRouter).
+- Unchanged, already newest: every Anthropic model (Fable 5.2 incl.), Grok 4.7 / Build / Composer 2.5 Fast,
+  GLM-5.3 / Flash, Mistral Large 4, Jev 1.14, GPT-6 Luna. `claude-mythos-5-2` and `gpt-6.2-astra` not adopted.
+- Risk: Artificial Analysis shows Sol 6.2 3 points below 6.1 on its Coding Agent Index (code-QnA drop); no OMP
+  review benchmark was run. Revert `review`/`critical` to `gpt-6.1-sol` if reviews omit findings.
+
 ## v44
 
 All `google-antigravity` models removed from every fallback chain (owner decision, 2026-11-14): Hydrogen in
