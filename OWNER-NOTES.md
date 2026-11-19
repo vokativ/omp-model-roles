@@ -396,6 +396,14 @@ login (7-day meter 7.0% before and after the one-line probe). Mistral EDU allowa
 `billing_vibe_budget_exhausted` again, so `default` ran on Sonnet 5.5 until the 1st. Details and
 sources: [research/MODEL-REFRESH-2026-11-19.md](research/MODEL-REFRESH-2026-11-19.md).
 
+**Fleet rollout, 2026-11-19 (owner decisions).** Config machines: omarchy (this one, omp 19.0.0) and
+`nemanja-lubuntu` (updated 18.22.0 -> 19.0.0, config applied, all 11 keys matched). A machine on omp older than 19.0.0
+lacks `openai-codex/gpt-6.2-sol` in its catalog, so run `omp update` before applying v45 there.
+- **MacBook Air (`nemanjas-macbook-air`): update later.** SSH timed out (asleep or SSH off); do the same steps when it is reachable.
+- **Excluded, do not update:** `zorin-vc66`, the Raspberry Pi group in Serbia (`vladetina-malina-3`, `ukrajina-raspberrypi4`),
+  and `hello.ts.net` (a Tailscale test node). Phones, tablet, and Windows/ChromeOS machines are not OMP targets.
+- `unraid` is reachable but has no `omp` installed.
+
 ## Daily workflow: choose the job, not a committee
 
 | Need | Normal choice |
