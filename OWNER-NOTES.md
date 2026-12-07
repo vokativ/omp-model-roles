@@ -404,6 +404,16 @@ lacks `openai-codex/gpt-6.2-sol` in its catalog, so run `omp update` before appl
   and `hello.ts.net` (a Tailscale test node). Phones, tablet, and Windows/ChromeOS machines are not OMP targets.
 - `unraid` is reachable but has no `omp` installed.
 
+### Model refresh, 2026-12-07 (research only, no snapshot change)
+
+GLM-5.4 now exists on Mistral (same price as 5.3, sees images) but is blocked on the vibe-scope key: HTTP 403
+`api_key_scope_not_allowed`, also after a fresh `/login mistral`, so a 5.4 `default` would run on Sonnet 5.5. Nothing
+changed: `default` stays `mistral/zai-glm-5-3`, no snapshot bump. The real default risk is the shared $150 Vibe allowance
+(exhausted ~11-12/13, default on fallbacks until 12-01), not 5.3 vs 5.4. Pending: run `scripts/default-usage.py` and
+`scripts/omp-spend.sh mistral` on Omarchy and the Mac (unreachable over SSH from Lubuntu) and read December Vibe usage
+at admin.mistral.ai, then pick among the default options in
+[research/MODEL-REFRESH-2026-12-07.md](research/MODEL-REFRESH-2026-12-07.md). Re-probe 5.4 monthly.
+
 ## Daily workflow: choose the job, not a committee
 
 | Need | Normal choice |
