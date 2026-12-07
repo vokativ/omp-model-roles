@@ -12,7 +12,10 @@ Sections:
   1 conversation turns by model x main/subagent, with API-equivalent cost
   2 subagent turns by agent type x model: share served by the primary at spawn vs a
     retry-fallback hop vs a 'temporary' model switch (joined to each subagent
-    transcript by entry id); main-session turns by how the model was selected
+    transcript by entry id); main-session turns by how the model was selected; each run
+    counted once (transcripts copied by forked sessions are skipped, see 'fork copies')
+    2c task workers switched mid-run (role=temporary): runs, targets, turns before the
+    switch, API-equivalent cost of the Opus turns after it
   3 side channels by purpose x model
   4 per-model quality: tool-call error rate (all tools, edit, write; n<30 -> '-') and
     turn stop reasons with quota errors (402/403/429/usage-limit) split from the rest
@@ -49,6 +52,7 @@ import datetime
 import json
 import os
 import re
+import statistics
 import shutil
 import socket
 import sqlite3
@@ -62,6 +66,7 @@ MIN_N = 30
 OK_STOPS = ('stop', 'toolUse')
 LAT_STOPS = ('toolUse', 'stop', 'length')
 QUOTA_RE = re.compile(r'(?<!\d)(?:402|403|429)(?!\d)|usage_limit|capacity|rate_limit|billing|out of credits|quota', re.I)
+RID_RE = re.compile(rb'"responseId":"([^"]*)"')
 R = collections.defaultdict
 SF, EID, PROV, MODEL, AG, PUR, STOP, ERR, TTFT, DUR, OUT, COST, TS = range(13)
 
@@ -169,14 +174,16 @@ def norm_agent(a):
 # ---------------------------------------------------------------- transcripts
 
 class Scan:
-    __slots__ = ('init', 'states', 'fb', 'is_sub', 'ok')
+    __slots__ = ('init', 'states', 'fb', 'is_sub', 'ok', 'rid', 'sw')
 
     def __init__(self, is_sub):
-        self.init = None     # {'agent': ..., 'resolved': ...} from session_init (subagent files)
-        self.states = {}     # entry id -> (role, resolvedModelIsFallback) of the latest model_change
+        self.init = None     # {'agent', 'resolved', 'day'} from session_init (subagent files)
+        self.states = {}     # entry id -> (role, resolvedModelIsFallback, after-first-temporary-switch) of the latest model_change
         self.fb = []         # UTC days of in-window fallback model_change events
         self.is_sub = is_sub
         self.ok = False      # transcript was readable
+        self.rid = None      # responseId of the first assistant message that has one (identifies a run; forks copy files)
+        self.sw = None       # first role=temporary model_change: (target model, assistant turns before it)
 
 
 def resolve_path(sf, root):
@@ -194,6 +201,7 @@ def resolve_path(sf, root):
 def scan_file(path, wanted, is_sub, since, until):
     sc = Scan(is_sub)
     cur = None
+    nasst = 0
     try:
         with open(path, 'rb') as f:
             for line in f:
@@ -201,16 +209,26 @@ def scan_file(path, wanted, is_sub, since, until):
                     eid = line[24:line.index(b'"', 24)].decode('utf-8', 'replace')
                     if eid in wanted:
                         sc.states[eid] = cur
+                    if is_sub and line.find(b'"message":{"role":"assistant"', 0, 400) >= 0:
+                        nasst += 1
+                        if sc.rid is None:
+                            m = RID_RE.search(line)
+                            if m:
+                                sc.rid = m.group(1).decode('utf-8', 'replace')
                 elif line.startswith(b'{"type":"model_change"'):
                     d = json.loads(line)
-                    cur = (d.get('role'), bool(d.get('resolvedModelIsFallback')))
+                    role = d.get('role')
+                    if is_sub and role == 'temporary' and sc.sw is None:
+                        sc.sw = (strip_level(d.get('model')) or '?', nasst)
+                    cur = (role, bool(d.get('resolvedModelIsFallback')), sc.sw is not None)
                     if cur[1]:
                         day = (d.get('timestamp') or '')[:10]
                         if since <= day < until:
                             sc.fb.append(day)
                 elif is_sub and sc.init is None and line.startswith(b'{"type":"session_init"'):
                     d = json.loads(line)
-                    sc.init = {'agent': d.get('agent'), 'resolved': strip_level(d.get('resolvedModel'))}
+                    sc.init = {'agent': d.get('agent'), 'resolved': strip_level(d.get('resolvedModel')),
+                               'day': (d.get('timestamp') or '')[:10]}
         sc.ok = True
     except (OSError, ValueError):
         pass
@@ -229,6 +247,22 @@ def scan_all(rows, root, since, until):
         p = resolve_path(sf, root)
         scans[sf] = scan_file(p, ids, is_sub[sf], since, until) if p else Scan(is_sub[sf])
     return scans
+
+
+def fork_copies(rows, scans):
+    """Subagent transcripts copied by forked sessions: files sharing the first assistant responseId are one run.
+    Keep the copy with the most turn rows (ties: earliest session dir); return the set of the others."""
+    nrows = collections.Counter(r[SF] for r in rows if r[PUR] is None)
+    groups = R(list)
+    for sf, sc in scans.items():
+        if sc.is_sub and sc.ok:
+            groups[sc.rid or sf].append(sf)
+    skip = set()
+    for g in groups.values():
+        if len(g) > 1:
+            g.sort(key=lambda sf: (-nrows[sf], os.path.basename(os.path.dirname(sf)), sf))
+            skip.update(g[1:])
+    return skip
 
 
 # ---------------------------------------------------------------- sections
@@ -259,7 +293,7 @@ def sec1(rows):
 def classify_main(st):
     if st is None:
         return 'no-state'
-    role, fb = st
+    role, fb = st[0], st[1]
     if fb:
         return 'fallback'
     if role == 'temporary':
@@ -269,11 +303,12 @@ def classify_main(st):
     return 'role:' + role
 
 
-def sec2(rows, scans, per, labels):
+def sec2(rows, scans, per, labels, skip):
     heading('[2] subagent turns by agent type x model (agent type from the transcript session_init)')
     print('  periods (UTC, end exclusive): ' + ', '.join(labels))
     print('  primary = model equals the file\'s resolvedModel at spawn; else fallback = served after a')
     print('  model_change flagged resolvedModelIsFallback; else temporary = after a role=temporary switch.')
+    print('  each run counted once: transcripts copied by forked sessions (same first assistant responseId) are skipped.')
     cls = R(collections.Counter)
     mods = R(collections.Counter)
     files = R(set)
@@ -281,8 +316,12 @@ def sec2(rows, scans, per, labels):
     mk = R(collections.Counter)
     mk_model = collections.Counter()
     no_tr = 0
+    skipped_turns = 0
     for r in rows:
         if r[PUR] is not None:
+            continue
+        if r[SF] in skip:
+            skipped_turns += 1
             continue
         sc = scans.get(r[SF])
         st = sc.states.get(r[EID]) if sc else None
@@ -317,7 +356,7 @@ def sec2(rows, scans, per, labels):
     fbfiles = R(set)
     mainfb, mainfb_files = 0, 0
     for sf, sc in scans.items():
-        if not sc.fb:
+        if not sc.fb or sf in skip:
             continue
         if not sc.is_sub:
             mainfb += len(sc.fb)
@@ -345,6 +384,7 @@ def sec2(rows, scans, per, labels):
     head = ['agent type', 'period', 'files', 'turns', 'primary', 'fallback', 'temporary', 'other', 'fb events', 'fb files', 'models (turns)']
     table(out, head, left=(0, 1, 10))
     print('  unmapped subagent files: %d (%d turns; %d turns in files with no readable transcript)' % (len(unm_files), unm_turns, no_tr))
+    print('  fork copies skipped: %d files (%d turns)' % (len(skip), skipped_turns))
     print('  fallback events in main-session files: %d (in %d files)' % (mainfb, mainfb_files))
 
     heading('[2b] main-session turns by how the model was chosen (latest model_change before the turn)')
@@ -360,6 +400,44 @@ def sec2(rows, scans, per, labels):
     print('  fallback = retry hop; no-state = no preceding model_change found (transcript missing or entry not matched).')
     out = [[k, m, n] for (k, m), n in mk_model.most_common(15)]
     table(out, ['selection', 'model', 'turns'], left=(0, 1))
+
+
+def sec2c(rows, scans, skip, since, until):
+    heading('[2c] task workers switched mid-run (model_change role=temporary), unique runs started in the window')
+    runs = [sf for sf, sc in scans.items()
+            if sc.is_sub and sc.ok and sf not in skip and sc.init and sc.init.get('agent') == 'task'
+            and since <= sc.init['day'] < until]
+    sw = [sf for sf in runs if scans[sf].sw]
+    if not runs:
+        print('  no task runs started in the window')
+        return
+    print('  task runs: %d; switched: %s (first temporary model_change in the file)' % (len(runs), share(len(sw), len(runs))))
+    if not sw:
+        return
+    tgt = collections.Counter(scans[sf].sw[0] for sf in sw)
+    table([[m, n] for m, n in tgt.most_common()], ['switch target', 'runs'])
+    pre = sorted(scans[sf].sw[1] for sf in sw)
+    print('  assistant turns before the switch: median %s, p10 %s, p90 %s' % (fmt(statistics.median(pre)), fmt(pctile(pre, 0.1)), fmt(pctile(pre, 0.9))))
+    runset, swset = set(runs), set(sw)
+    post = R(lambda: [0, 0.0])
+    spend = 0.0
+    for r in rows:
+        if r[PUR] is not None or r[SF] not in runset:
+            continue
+        spend += r[COST]
+        if r[SF] in swset:
+            st = scans[r[SF]].states.get(r[EID])
+            if st and st[2]:
+                a = post[r[PROV] + '/' + r[MODEL]]
+                a[0] += 1
+                a[1] += r[COST]
+    out = [[m, a[0], '%.2f' % a[1]] for m, a in sorted(post.items(), key=lambda x: -x[1][1])]
+    table(more(out, 10, 3), ['model served after the switch', 'turns', 'API-eq $'], left=(0,))
+    opus = [a for m, a in post.items() if 'opus' in m]
+    on, oc = sum(a[0] for a in opus), sum(a[1] for a in opus)
+    print('  Opus after the switch: %d turns, $%.2f API-equivalent (%s of the $%.2f these %d task runs cost)' % (on, oc, pc(oc, spend), spend, len(runs)))
+    print('  turns are DB rows (purpose IS NULL) whose latest model_change followed the first temporary switch;')
+    print('  an Opus list price of 2.00x Sonnet makes half of that $ the premium [INFERENCE: from the stats.db effective rates].')
 
 
 def sec3(rows):
@@ -588,7 +666,9 @@ def main():
 
     scans = scan_all(rows, args.sessions, args.since, args.until)
     sec1(rows)
-    sec2(rows, scans, per, labels)
+    skip = fork_copies(rows, scans)
+    sec2(rows, scans, per, labels, skip)
+    sec2c(rows, scans, skip, args.since, args.until)
     sec3(rows)
     sec4(rows, con, 'tool_calls' in tables, lo, hi)
     sec5(rows)

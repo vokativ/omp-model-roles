@@ -422,13 +422,43 @@ snapshot change). Findings: Omarchy drove the November Mistral exhaustion: about
 on 11-13; fleet November is Lubuntu $12.33 + Omarchy about $105. December 1-7 Mistral is $0 on Omarchy. Main turns:
 November Opus 51.0%, Sol 6.2 12.3%, GLM-5.3 12.3%, Sonnet 9.9%; December Opus 100% (508 turns). 57 of 83 main sessions
 started on default, 9 with a real default turn, median 36 s to the first switch. GLM-5.3 edit errors are 29% (n=86) on
-Omarchy versus 2 of 23 on Lubuntu. The `task` subagents run on Opus for 25% of turns and 45% of cost through mid-run
-"temporary" model switches (cause not determined). GLM-5.4 still returns 403 `api_key_scope_not_allowed`;
+Omarchy versus 2 of 23 on Lubuntu. GLM-5.4 still returns 403 `api_key_scope_not_allowed`;
 `scripts/check-live.sh` all 11 OK. `omp usage`, evening: Anthropic Max 5x 5h 17% / 7d 10%, Codex Plus 0% / 0%,
 xAI SuperGrok weekly 28%. `omp-spend.sh` exits 123 when a provider has no calls in the window but prints the correct
 $0.00. Full tables, the dashboard walk-through, and candidate changes (none applied):
 [research/USAGE-STATS-ROLE-FIT-2026-12-07.md](research/USAGE-STATS-ROLE-FIT-2026-12-07.md); Omarchy section in
 [research/MODEL-REFRESH-2026-12-07.md](research/MODEL-REFRESH-2026-12-07.md).
+
+Owner statements (2026-12-07), recorded as facts: (1) GLM-5.3 was unusable from mid-November until about 2026-12-04
+because the Mistral Vibe allowance ran out through bad prompt caching, so the `default` role is not evaluable from the
+Omarchy data (0 of 508 December turns reflect an unavailable default; the ~12-04 recovery is not visible in Omarchy's
+stats.db, which has no Mistral request 11-28..12-07; the v38.1 `f150000` compaction cap is the existing guard against the
+long-prompt burn; the question needs fresh December data on all machines). (2) The owner manually switched `task`
+workers from Sonnet to Opus out of worry about outcomes and is unsure it was warranted. (3) The Tern model picker's
+`Int` column and `Frontier` chart (Int vs $/M) are the second visual the owner meant.
+
+- **Elevation verdict.** No evidence the switches improved outcomes. 58 unique runs switched in the window (57 to Opus,
+  396 never switched); the switched runs are the long-lived ones (median life 119 min vs 4.4) and the owner swept live
+  workers 6-10 s apart (12 sweeps, 34 switches). Sonnet showed no trouble before the switch (edit err 21.2% vs 20.8%);
+  after it Opus edit err is 13.8% vs 24.7% for never-switched Sonnet in 60+ min runs (CI [3.7, 19.1]; per-file paired test
+  n.s.); completion 57/57 vs 392/396; re-dispatch 8.8% vs 10.4%. Cost: $1,032 API-equivalent (48.8% of task spend, 28.2% of
+  Anthropic total), premium about $516-624; it did not cause the 11-27 429. Window total 10,275 Opus task turns
+  (stats.db, about 25% of task turns); the transcript analysis (runs started in the window) counts 9,523 turns / 58 unique
+  runs, `scripts/role-fit-stats.py` [2c] (DB-anchored) 9,592 turns, $1,037.30 = 44.5% of task spend, 59 of 525 runs switched. Recommendation, not applied: keep `task` on Sonnet, no sweeps; elevate only a specific
+  long-lived edit-heavy worker with persistent edit failures, or randomise Sonnet vs Opus on the next 30+ long-lived
+  workers with an external outcome check.
+- **Int and Frontier source.** `Int` is omp's model row `int`, from Stencil's shared catalog
+  `catalog.stencil.so/models.json.zstd` (2 h TTL, `omp models refresh`), cached in `~/.omp/agent/models.db`; upstream is
+  almost certainly the Artificial Analysis Intelligence Index [INFERENCE]; x = blended (3*in+out)/4 $/M, dot = tokens/s.
+  One general index per model, top-effort, scale drifts between refreshes: it complements usage data, not role checks.
+  Grok 4.7 (35.4) is the hop-1 fallback for the slow/plan/review/critical/sage chains, far below their primaries; Mistral
+  Large 4 (26.1) is the weakest configured hop.
+- **`critical` second hop (recommendation, not applied).** 23 fallback sessions in 8 incidents; 3 died when Codex was
+  usage-limited and xAI returned 403 out of credits; 71 of 128 critical sessions are PR-review harness runs against the
+  agent's own rule. Proposed chain `[xai-oauth/grok-4.7, anthropic/claude-fable-5-2]` (Int 64.8, different model id from
+  the producers, separate idle weekly meter, Anthropic up in all 23 windows), consciously amending the v33-v36 "strictly
+  non-Anthropic" rule; alternative Opus 5.5 (SAME-MODEL vs Opus-produced work). Also point the harness at `reviewer`
+  instead of `critical`. Applying = v46 with the AGENTS.md checklist, after owner approval.
 
 ## Daily workflow: choose the job, not a committee
 

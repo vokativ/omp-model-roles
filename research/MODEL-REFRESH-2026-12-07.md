@@ -121,6 +121,16 @@ Run locally on Omarchy (omp 19.4.8), window 2026-11-03..12-08 UTC. Per-role fit 
 - First-switch targets (Omarchy): Opus 5.5 35, Sonnet 5.5 11, Gemini 3.8 Flash 4, other 3.
 - GLM context on default turns: p50 273k, p90 477k tokens; 993 turns above 150k, 885 above 200k; 0 compactions on GLM.
 - Opus, not GLM, is the Omarchy main chair; the default is a launch pad here too.
+- **Owner statement (2026-12-07): GLM-5.3 was unusable from mid-November until about 2026-12-04** because the Mistral Vibe
+  allowance ran out through bad prompt caching. So the Omarchy November-December numbers (GLM 0 of 508 Dec main turns,
+  36 s launch pad, 402 on 11-13..11-27) describe an unavailable default, not a rejection of it. Omarchy's stats.db has no
+  Mistral request 11-28..12-07, so the ~12-04 recovery is not visible there; the default question needs fresh December
+  data on all machines. Details: [default row and Decision 1](USAGE-STATS-ROLE-FIT-2026-12-07.md#role-fit-table).
+- Related findings in the same doc: owner manual Sonnet-to-Opus switches of `task` workers had no measured outcome gain
+  ([Were the Opus switches warranted?](USAGE-STATS-ROLE-FIT-2026-12-07.md#were-the-opus-switches-warranted)); the picker
+  Int and Frontier chart source ([Model picker Int](USAGE-STATS-ROLE-FIT-2026-12-07.md#model-picker-int-and-frontier-chart));
+  a recommended second `critical` fallback hop, not applied
+  ([Second fallback for `critical`](USAGE-STATS-ROLE-FIT-2026-12-07.md#second-fallback-for-critical-recommendation-not-applied)).
 
 **Mistral spend (omp-recorded, `scripts/omp-spend.sh mistral`):**
 
@@ -193,9 +203,11 @@ Omarchy Nov about $105, Dec 1-7 $0.
   about 9x cheaper, AA 27.8 vs 31.7; `DEFAULT-ROLE-EVALUATION.md`'s own trigger for a text-only default that annoys);
   (d) Sonnet 5.5 primary with GLM-5.3 behind it; (e) GLM-5.4 on OpenRouter credit. If December's Vibe usage is on
   track to exhaust again, (a) is off the table: either cap Omarchy's Mistral use or pick (c) or (d).
-- Omarchy numbers are in: December is not on track to exhaust the Vibe allowance (Dec 1-7: Lubuntu $1.01, Omarchy $0;
-  Omarchy's default turns are 0 of 508), so option (a) stays allowed by the trigger above. The November exhaustion was
-  one Omarchy habit (a 12-hour `phone-based-agent` run on 11-10), so it can recur without notice.
+- Omarchy numbers are in: December Mistral spend is $0 on Omarchy (Dec 1-7; Lubuntu $1.01) and its default turns are 0 of
+  508, but that is not evidence the allowance is safe: per the owner GLM-5.3 was unusable until about 12-04, so December
+  traffic never exercised it. Option (a) stays allowed by the trigger above only until fresh December data exists. The
+  November exhaustion was one Omarchy habit (a 12-hour `phone-based-agent` run on 11-10, cache misses on long prompts), so
+  it can recur without notice; the v38.1 `f150000` compaction cap is the existing guard.
 - GLM quality evidence is weaker on Omarchy than on Lubuntu: edit errors 29.1% (25 of 86) vs Lubuntu's 2 of 23, and the
   owner leaves the default in a median 36 s. See [USAGE-STATS-ROLE-FIT-2026-12-07.md](USAGE-STATS-ROLE-FIT-2026-12-07.md).
   The decision still waits on the Mac and the owner.
