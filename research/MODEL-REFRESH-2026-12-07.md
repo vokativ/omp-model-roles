@@ -68,15 +68,15 @@ Other routes to GLM-5.4, none probed:
 
 ## Should the default be GLM-5.4?
 
-Not now, and the data says 5.3 vs 5.4 is not the real default problem. Lubuntu-only forensics (Omarchy and Mac
-unmeasured):
+Not now, and the data says 5.3 vs 5.4 is not the real default problem. Lubuntu forensics (Omarchy is measured in
+"Omarchy results" below; the Mac is unmeasured):
 - **The default is a launch pad.** `zai-glm-5-3` is 7.0% of main turns (372 of ~5,310). 43 of 51 main sessions started on
   it, 11 ran a real GLM turn, 36 left; median 29 s to first switch. First-switch targets (48): Sonnet 5.5 22, Opus 5.5 12,
   Hydrogen 8, Gemini 3.8 Flash 4. Sessions starting on GLM spent 9% of turns on it.
 - **Allowance, not quality.** 26 `billing_vibe_budget_exhausted` 402s in 17 sessions, 11-13..11-28. On 11-13 the default
   fell to Hydrogen / Gemini 3.8 Flash (pre-v44 chain, 159 / 24 turns); from 11-14 to 11-30 it ran on Sonnet (338 fallback
-  turns, 37% of all Sonnet turns). Pool ran out about 11-12/13 [INFERENCE: Omarchy-driven; about $100 of $108.69 by
-  11-11, before the `f150000` compaction cap]. None since 12-01. Lubuntu projects about $4.5 for December.
+turns, 37% of all Sonnet turns). Pool ran out 11-13, driven by Omarchy (measured, see "Omarchy results": about $105 of
+$108.69 recorded there by the first 402). None since 12-01. Lubuntu projects about $4.5 for December.
 - **No quality failure seen.** 3 aborts in 372 turns (0.8%); edit errors 2/23, same as Opus (7.6%) at this n; no switch
   followed a GLM error.
 - **Image gap, smaller than it looks.** The recurring "[Image] fill up the cart" workflow is ~12 of 43 GLM-start sessions,
@@ -103,18 +103,58 @@ The 11-23 week (default on Sonnet) is within the October range (10-19: 7d .83; 5
 Sonnet-as-default did not clearly raise Claude load. That weakens "keep the default off the Claude pool" as a capacity
 argument; it remains the owner's stated preference. Current (12-07): 5h 4%, 7d 8%.
 
+## Omarchy results (2026-12-07)
+
+Run locally on Omarchy (omp 19.4.8), window 2026-11-03..12-08 UTC. Per-role fit from the same data:
+[USAGE-STATS-ROLE-FIT-2026-12-07.md](USAGE-STATS-ROLE-FIT-2026-12-07.md).
+
+`scripts/default-usage.py` (main sessions, same window; Lubuntu column from the section above):
+
+| | Omarchy | Lubuntu |
+|---|---|---|
+| Nov main turns by model | Opus 5.5 51.0%, Sol 6.2 12.3%, GLM-5.3 12.3%, Sonnet 5.5 9.9% (n=10,912) | GLM 7.0% (372 of ~5,310) |
+| Dec main turns | Opus 5.5 100% (508 turns); GLM 0 | n/a |
+| Main sessions started on default / with a real default turn | 57 of 83 / 9 | 43 of 51 / 11 |
+| Median seconds to first switch | 36 (Dec: 11) | 29 |
+| `402 billing_vibe_budget_exhausted` | 11-13..11-27 (24 turns: 21 main, 3 sub) | 11-13..11-28 |
+
+- First-switch targets (Omarchy): Opus 5.5 35, Sonnet 5.5 11, Gemini 3.8 Flash 4, other 3.
+- GLM context on default turns: p50 273k, p90 477k tokens; 993 turns above 150k, 885 above 200k; 0 compactions on GLM.
+- Opus, not GLM, is the Omarchy main chair; the default is a launch pad here too.
+
+**Mistral spend (omp-recorded, `scripts/omp-spend.sh mistral`):**
+
+| | Nov | Dec 1-7 |
+|---|---:|---:|
+| Lubuntu | $12.33 | $1.01 |
+| Omarchy | about $105 | $0.00 |
+
+- Omarchy 11-10 alone was $52.57, with 690 of its 766 calls over 150k prompt tokens; 95.5% of the month came from
+  `phone-based-agent`. Omarchy crossed $100 on 11-10 and saw its first 402 on 11-13.
+- **Measured, replacing the earlier inference:** fleet November is Lubuntu $12.33 + Omarchy about $105, about $117,
+  and Omarchy alone had recorded $105.07 against the $108.69 cap at the first 402. Omarchy drove the exhaustion. The
+  Mac is still unmeasured, so $117 is a floor.
+- `scripts/omp-spend.sh` exits 123 when a provider has no calls in the window (an xargs/grep no-match) but prints the
+  correct $0.00 total.
+
+**Probes and meters, Omarchy, 2026-12-07:**
+- GLM-5.4: same `403 ... api_key_scope_not_allowed`; the run fell back to Sonnet 5.5.
+- `scripts/check-live.sh`: all 11 keys OK.
+- `omp usage` (evening): Anthropic Max 5x 5h 17% / 7d 10%; Codex Plus 0% / 0%; xAI SuperGrok weekly 28%.
+
 ## Not verified
 
 - Mistral dashboard (admin.mistral.ai) unread: no December Vibe usage figure; no confirmation 5.4 is inside the Vibe allowance.
-- Omarchy and the Mac unmeasured, so fleet spend is unknown. State on 2026-12-07 from Lubuntu: both `active` on
-  Tailscale; `ssh nemanja@nemanja-omarchy` -> `Permission denied (publickey)` (no Lubuntu key authorized there),
-  `tailscale ssh` -> unknown host key; the Mac -> port 22 `Connection refused` (Remote Login off), `tailscale ssh` closed.
-  Run the analysis locally on each machine (see "Run on the other machines").
+- The Mac is unmeasured, so fleet spend is a lower bound (Lubuntu + Omarchy only). State on 2026-12-07 from Lubuntu:
+  both `active` on Tailscale; `ssh nemanja@nemanja-omarchy` -> `Permission denied (publickey)` (no Lubuntu key
+  authorized there; Omarchy was then measured by running the scripts locally), `tailscale ssh` -> unknown host key; the
+  Mac -> port 22 `Connection refused` (Remote Login off), `tailscale ssh` closed. Run the analysis locally on the Mac
+  (see "Run on the other machines").
 - No GLM-5.4 run exists: TTFT, cache, image and edit behaviour untested.
 - Anthropic Max-plan claims (Max $100/5x, "Ultra" rename, Fable "up to half your weekly limit") are secondary
   ([intuitionlabs](https://intuitionlabs.ai/articles/claude-max-plan-pricing-usage-limits)); claude.com/pricing was not fetched.
 - AA figures for GPT-6.2 Sol, Hydrogen, Sonnet 5.5 on 5.4 comparisons were not found; no 5.4 prose-quality evidence.
-- `scripts/check-live.sh` not run (needs ruby, absent on Lubuntu).
+- `scripts/check-live.sh` was run on Omarchy only (all 11 OK); not on Lubuntu (needs ruby, absent) or the Mac.
 
 ## Re-check
 
@@ -133,12 +173,14 @@ text). On Omarchy and the Mac, after `git pull`:
 
 ```bash
 python3 scripts/default-usage.py --since 2026-11-03            # this machine, Nov and Dec split by month
+python3 scripts/role-fit-stats.py --since 2026-11-03             # per-role model fit, this machine
 scripts/omp-spend.sh mistral 2026-12-01                          # December Mistral spend per day
 omp -p --no-session --mode json --model mistral/zai-glm-5-4 --thinking low "Reply with exactly: ok" | grep -c 'api_key_scope_not_allowed'   # >0 = still blocked
 ```
 
 Compare their sections (2) 402 dates, (4) Mistral spend, and (1) default share with Lubuntu's. Add the December Vibe Code
-figure from https://admin.mistral.ai/subscription. Lubuntu baseline: Nov $12.33, Dec 1-7 $1.01 Mistral (omp-recorded).
+figure from https://admin.mistral.ai/subscription. Baselines (omp-recorded Mistral): Lubuntu Nov $12.33, Dec 1-7 $1.01;
+Omarchy Nov about $105, Dec 1-7 $0.
 
 ## Decision
 
@@ -146,9 +188,15 @@ figure from https://admin.mistral.ai/subscription. Lubuntu baseline: Nov $12.33,
   GLM-5.3 -> 5.4 swap is blocked by the 403, also after a fresh login.
 - Keep `mistral/zai-glm-5-3` as default for now. If GLM-5.4 becomes entitled on the Vibe key, it is a like-for-like
   upgrade of the launch pad (same price, +10 AA, sees images), after an OMP probe and with an effort pin.
-- Open for the owner, once Omarchy and Mac numbers are in: (a) keep GLM-5.3; (b) GLM-5.4 through a second Mistral
+- Open for the owner, once the Mac number is in: (a) keep GLM-5.3; (b) GLM-5.4 through a second Mistral
   provider on a console key (the $15 API allowance first, then GLM-5.3 on Vibe); (c) GLM-5.3 Flash default (image input,
   about 9x cheaper, AA 27.8 vs 31.7; `DEFAULT-ROLE-EVALUATION.md`'s own trigger for a text-only default that annoys);
   (d) Sonnet 5.5 primary with GLM-5.3 behind it; (e) GLM-5.4 on OpenRouter credit. If December's Vibe usage is on
   track to exhaust again, (a) is off the table: either cap Omarchy's Mistral use or pick (c) or (d).
+- Omarchy numbers are in: December is not on track to exhaust the Vibe allowance (Dec 1-7: Lubuntu $1.01, Omarchy $0;
+  Omarchy's default turns are 0 of 508), so option (a) stays allowed by the trigger above. The November exhaustion was
+  one Omarchy habit (a 12-hour `phone-based-agent` run on 11-10), so it can recur without notice.
+- GLM quality evidence is weaker on Omarchy than on Lubuntu: edit errors 29.1% (25 of 86) vs Lubuntu's 2 of 23, and the
+  owner leaves the default in a median 36 s. See [USAGE-STATS-ROLE-FIT-2026-12-07.md](USAGE-STATS-ROLE-FIT-2026-12-07.md).
+  The decision still waits on the Mac and the owner.
 - OpenAI, Anthropic, xAI, judge: keep all; `gpt-6.1-terra` is an optional hop pending a probe.

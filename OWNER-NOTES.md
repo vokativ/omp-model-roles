@@ -409,10 +409,26 @@ lacks `openai-codex/gpt-6.2-sol` in its catalog, so run `omp update` before appl
 GLM-5.4 now exists on Mistral (same price as 5.3, sees images) but is blocked on the vibe-scope key: HTTP 403
 `api_key_scope_not_allowed`, also after a fresh `/login mistral`, so a 5.4 `default` would run on Sonnet 5.5. Nothing
 changed: `default` stays `mistral/zai-glm-5-3`, no snapshot bump. The real default risk is the shared $150 Vibe allowance
-(exhausted ~11-12/13, default on fallbacks until 12-01), not 5.3 vs 5.4. Pending: run `scripts/default-usage.py` and
-`scripts/omp-spend.sh mistral` on Omarchy and the Mac (unreachable over SSH from Lubuntu) and read December Vibe usage
-at admin.mistral.ai, then pick among the default options in
+(exhausted ~11-12/13, default on fallbacks until 12-01), not 5.3 vs 5.4. Omarchy has since been measured (below); the Mac
+is still pending (unreachable over SSH from Lubuntu), as is December Vibe usage at admin.mistral.ai, before picking among
+the default options in
 [research/MODEL-REFRESH-2026-12-07.md](research/MODEL-REFRESH-2026-12-07.md). Re-probe 5.4 monthly.
+
+### Usage stats and role fit, 2026-12-07 (Omarchy, research only)
+
+Omarchy measured with `scripts/default-usage.py` and `omp-spend.sh` (new: `scripts/role-fit-stats.py`; no config or
+snapshot change). Findings: Omarchy drove the November Mistral exhaustion: about $105 omp-recorded (95.5% from
+`phone-based-agent`; 11-10 alone $52.57, with 690 of 766 calls over 150k prompt tokens), $100 crossed on 11-10, first 402
+on 11-13; fleet November is Lubuntu $12.33 + Omarchy about $105. December 1-7 Mistral is $0 on Omarchy. Main turns:
+November Opus 51.0%, Sol 6.2 12.3%, GLM-5.3 12.3%, Sonnet 9.9%; December Opus 100% (508 turns). 57 of 83 main sessions
+started on default, 9 with a real default turn, median 36 s to the first switch. GLM-5.3 edit errors are 29% (n=86) on
+Omarchy versus 2 of 23 on Lubuntu. The `task` subagents run on Opus for 25% of turns and 45% of cost through mid-run
+"temporary" model switches (cause not determined). GLM-5.4 still returns 403 `api_key_scope_not_allowed`;
+`scripts/check-live.sh` all 11 OK. `omp usage`, evening: Anthropic Max 5x 5h 17% / 7d 10%, Codex Plus 0% / 0%,
+xAI SuperGrok weekly 28%. `omp-spend.sh` exits 123 when a provider has no calls in the window but prints the correct
+$0.00. Full tables, the dashboard walk-through, and candidate changes (none applied):
+[research/USAGE-STATS-ROLE-FIT-2026-12-07.md](research/USAGE-STATS-ROLE-FIT-2026-12-07.md); Omarchy section in
+[research/MODEL-REFRESH-2026-12-07.md](research/MODEL-REFRESH-2026-12-07.md).
 
 ## Daily workflow: choose the job, not a committee
 
