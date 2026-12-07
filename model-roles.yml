@@ -1,20 +1,20 @@
 ## OMP model-role export — comprehensive quota-aware allocation
-## Generated: 2026-11-19 · Snapshot version: 45
+## Generated: 2026-12-07 · Snapshot version: 46
 ## Stale? See research/RESEARCH-PLAYBOOK.md's staleness check before importing or re-deriving.
 ## Version history and rationale per version: CHANGELOG.md.
 ##
 ## Assumes these logins exist on the target machine:
-##   - anthropic        (Claude Max 5x, $100/mo — primary workhorse and depth pool: task/smol/slow/plan/security/sage; Haiku for tiny/commit/widget/sonic; Sonnet 5.5 also last default hop and first vision fallback)
-##   - openai-codex      (ChatGPT Plus, $20/mo — critical + review primary (gpt-6.2-sol); first fallback in slow/plan/task and first fallback in vision (security keeps gpt-6.1-sol); Luna in smol/tiny/commit/advisor)
+##   - anthropic        (Claude Max 5x, $100/mo — default/smol/task/vision/security on Sonnet; slow/plan on Opus; sage on Fable; Haiku for commit/advisor/tiny/widget)
+##   - openai-codex      (ChatGPT Plus, $20/mo — critical + review primary (gpt-6.2-sol); first fallback in slow/plan/task/vision and role-level sage chain (security keeps gpt-6.1-sol); Luna in smol/tiny/commit/advisor)
 ##   - google-antigravity (Google AI Pro, ~$20/mo — no role or chain uses it since v44; only generate_image resolves models on its own)
 ##   - xai-oauth         (X Premium, $8/mo bundled SuperGrok credits — last-tier fallbacks; Grok Build/Composer end the cheap chains)
-##   - mistral           (Mistral EDU/student Pro plan key via /login mistral — default primary GLM-5.3 (v38) plus fallback hops: smol/tiny GLM-5.3 Flash, task/review GLM-5.3, vision Large 4; no omp usage meter)
+##   - mistral           (Mistral EDU/student Pro plan key via /login mistral — GLM-5.3 fallback for default/task/review; GLM-5.3 Flash for smol/tiny; Large 4 for vision; no omp usage meter)
 ##   - typesafe          (API key with prepaid credit via /login typesafe — judge primary: typesafe/jev-1.14.0)
 ##   - openrouter        (API key with prepaid credit — judge fallbacks only: Jev via OpenRouter Decisions, then Liquid d1.2)
 
 modelRoles:
   # --- Core Built-in Chat Roles ---
-  default: mistral/zai-glm-5-3
+  default: anthropic/claude-sonnet-5-5
   smol: anthropic/claude-sonnet-5-5
   slow: anthropic/claude-opus-5-5
   plan: anthropic/claude-opus-5-5
@@ -42,7 +42,7 @@ task:
 retry:
   fallbackChains:
     default:
-      - anthropic/claude-sonnet-5-5
+      - mistral/zai-glm-5-3
     smol:
       - mistral/zai-glm-5-3-flash
       - openai-codex/gpt-6-luna
@@ -107,7 +107,6 @@ retry:
   usageReservePolicy: "auto"
 
 cycleOrder:
-  - smol
   - default
   - slow
   - sage

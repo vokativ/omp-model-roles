@@ -1,9 +1,87 @@
-# Final role recommendations, fleet-wide, 2026-12-07 (research only, not applied)
+# Fleet-wide role analysis and owner decision, 2026-12-07
 
 Question: with all three machines measured, which model should each role use? This closes the analysis started in
 [MODEL-REFRESH-2026-12-07.md](MODEL-REFRESH-2026-12-07.md) (Lubuntu default forensics, GLM-5.4) and
 [USAGE-STATS-ROLE-FIT-2026-12-07.md](USAGE-STATS-ROLE-FIT-2026-12-07.md) (Omarchy role fit). No config, snapshot or
-README change was made (planning-only exemption). Applying any change below is a v46 under the AGENTS.md checklist.
+README change was made during the research. The owner decision below supersedes its proposed overlay.
+
+## 2026-12-07 owner decision — v46 bridge
+
+The owner authorized this bridge on all three machines, not the historical
+Opus-first overlay below:
+
+```yaml
+modelRoles:
+  default: anthropic/claude-sonnet-5-5
+retry:
+  fallbackChains:
+    default:
+      - mistral/zai-glm-5-3
+cycleOrder: [default, slow, sage]
+```
+
+GLM-5.3 is the sole configured `default` fallback, text-only and served from
+the existing independent Mistral Vibe allowance; use `vision` for images if
+on GLM. Do not deliberately route the bridge default to OpenAI. Opus remains
+on `slow`/`plan`, Sonnet on `task`; all other roles, fallback chains and agent
+bindings stay as in v45. `smol` is removed only from Ctrl+P because it duplicates
+`default`. Do not add Fable to `critical`: it remains bound to `sage` for the
+bridge, but the planned move off Max makes it unsuitable as gate insurance.
+Use `reviewer` for routine PRs and reserve `critical` for genuinely irreversible
+go/no-go decisions. This is operating guidance only; no `critical` agent or
+chain change.
+
+**Quota confound.** GLM's November 402s altered which models could actually
+run, and many Opus turns followed deliberate switches or sweeps on long-lived
+runs. The December post-reset switches still show a preference against staying
+on GLM, but do not establish an Opus-over-Sonnet quality or capacity advantage.
+One shared Max account, one point-in-time meter reading and API-equivalent
+prices do not predict headroom on a different plan. The same caveat applies to
+using current Plus observations to size Pro 100.
+
+## Dec 14 checkpoint — proposed pilot, not approved deployment
+
+Pilot ChatGPT Pro 100 + Claude Pro + existing Mistral capacity only after
+verifying the actual plans, eligible routes and meters:
+
+| Lane | Pilot candidate |
+|---|---|
+| `default` | Sol 6.2; compare with Sol 6.1 on matched main-session work |
+| `task` | Sol 6.1 |
+| `smol`, `vision` | Terra (6.1); confirm image delivery for `vision` |
+| `tiny`, `widget`, `commit` | Luna |
+| `plan` | Astra for scoped planning, not routine work |
+| Depth | Opus selectively, including read-only depth; no blanket upgrade of workers |
+| Review | Verify routes independent of the delivered producer; no Fable dependency anywhere in the pilot |
+| `judge` | Jev and its existing chain unchanged |
+
+Ordinary delegation is a scoped OMP `task`/scout dispatch. OMP `/vibe` fans
+out via `good` (`@task`) and `fast` (`sonic` → `@tiny`); under the pilot these
+would be Sol 6.1 and Luna, which must not be counted as independent Codex
+capacity. Record that fan-out separately rather than extrapolating ordinary
+delegation quotas from it. Mistral Vibe CLI is a different product and can
+consume the same Mistral allowance as OMP's fallback.
+
+1. Confirm provider entitlements and the allowed harness routes. Record the
+   real 5h and weekly usage where available, and the Mistral console allowance;
+   don't infer Mistral headroom from `omp usage`.
+2. Use small representative probes: matched Sol main turns, ordinary delegation
+   and a separate `/vibe` sample, Terra image handling, the Luna side lanes,
+   scoped Astra/Opus work, and a review. Check event-delivered model IDs and
+   providers rather than labels, requested IDs or reviewer self-reports. Record
+   fallback, outcome, latency and meter movement; count concurrent fleet use.
+3. Verify that review has a route independent of the actual producer family and
+   provider, including after fallback. A same-pool or same-family reviewer is
+   not proof of independent review. Jev remains a judge, not a substitute for
+   that route.
+4. Review results with the owner before rollout. If the routes, usable headroom
+   or independent review are not confirmed, retain the bridge and revise the
+   pilot. Nothing switches automatically on Dec 14.
+
+## Historical v45 research — observations and superseded proposal
+
+The material below records the original measurements and recommendation.
+It is not current rollout guidance.
 
 ## Method
 
@@ -79,7 +157,7 @@ against the Mac's `model-roles.yml`, since Lubuntu has no ruby).
    (disabled), 0 `generate_image`, and no `plan` mode trace. The judge, Haiku side channels and `sage` are healthy on
    every machine.
 
-## Recommendations
+## Original recommendations (superseded)
 
 | # | Role / setting | Recommendation | Change? |
 |---|---|---|---|
@@ -188,7 +266,7 @@ role stays for `architect` and `@slow`.
 - GLM-5.4: 403 on the vibe key. `gpt-6.1-terra`: never a role or hop (5 incidental Omarchy calls). Opus for `task`:
   see #5.
 
-## Proposed v46 overlay delta (not applied)
+## Original v46 proposal (superseded, never applied)
 
 ```yaml
 modelRoles:
@@ -223,7 +301,7 @@ primary". #4 is an `agents/critical.md` edit.
 - The web-search side channel uses the role-less `claude-haiku-4-5-20251001` (Mac 425 calls, $2.49). No role
   controls it.
 
-## Re-check
+## Original re-check suggestions (historical)
 
 - After any v46: a week of `scripts/default-usage.py` on each machine. Success = no manual first switch on most
   sessions, and the Anthropic 7d peak stays at or below .89.

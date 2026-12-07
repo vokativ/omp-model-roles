@@ -6,6 +6,56 @@ billing details, and workflow habits, each as of its dated note — point-in-tim
 Current values: [model-roles.yml](model-roles.yml). Per-version history: [CHANGELOG.md](CHANGELOG.md).
 Methodology: [research/RESEARCH-PLAYBOOK.md](research/RESEARCH-PLAYBOOK.md).*
 
+## 2026-12-07 owner decision — v46 bridge and Dec 14 pilot
+
+**Authorized now, fleet-wide (Mac, Omarchy, Lubuntu):** `default` is Sonnet 5.5
+(`anthropic/claude-sonnet-5-5`), with only `mistral/zai-glm-5-3` as fallback.
+GLM-5.3 is text-only and uses the existing, independently metered Mistral Vibe
+allowance; use `vision` for images on that hop. There is no deliberate OpenAI
+hop for `default`. `slow` and `plan` stay on Opus 5.5, `task` stays on Sonnet
+5.5, and every other role, chain and agent binding stays as in v45. Ctrl+P is
+`[default, slow, sage]`: `smol` is still a role, but duplicates Sonnet in the
+picker. No Fable hop is added to `critical`: the bridge retains the existing
+Fable `sage` binding, but the upcoming move off Max makes Fable a poor
+dependency for operational gates. Send routine PR review to `reviewer`, not
+`critical`; this is an operating rule, not an agent-config change.
+
+**Why not Opus by default?** The fleet's observed Opus usage is not a
+quota-neutral comparison. November's Mistral 402s made GLM unavailable for
+part of the window, and Opus switches (especially on Omarchy) were owner-selected.
+Even after GLM came back, most sessions still switched away from it; that is
+evidence of preference, not proof that Opus beats Sonnet on matched work or
+fits Claude Pro's meter. The machines share one Claude account. A low Max
+meter snapshot and API-equivalent costs do not forecast Pro capacity.
+
+**Proposed Dec 14 pilot, not a scheduled switch:** ChatGPT Pro 100 + Claude
+Pro + existing Mistral capacity. Try Sol 6.2 for `default`, with Sol 6.1 as a
+matched comparison; use Sol 6.1 for `task`, Terra for `smol`/`vision`, Luna for
+`tiny`/`widget`/`commit`, and Astra for scoped `plan` work. Reserve Opus for
+selective depth, not routine traffic or worker sweeps. Do not depend on Fable;
+verify an independent review route using the actual producer and reviewer model
+families and providers. Keep Jev unchanged.
+
+Ordinary OMP delegation is one explicitly scoped `task` or scout dispatch;
+OMP `/vibe` can fan out through `good` (`@task`) and `fast` (`sonic` → `@tiny`)
+workers. The proposed Sol/Luna split may therefore put both tiers on one
+Codex meter, not two independent pools. Measure normal delegation separately
+from `/vibe` fan-out and keep routine work on direct, scoped dispatches. Neither
+is the Mistral Vibe CLI, whose usage can draw on the same Mistral allowance as
+OMP's GLM fallback.
+
+Before rollout, confirm the actual plan entitlements and account meters,
+probe the candidate routes and check runtime-delivered provider/model IDs
+(including vision, worker tiers and independent review), and compare short
+matched Sol runs for outcome, latency and meter impact. Read the 5h/weekly
+meters and Mistral's own console allowance before and after; record fleet
+concurrency and separate fan-out from ordinary work. If access, capacity or
+review independence is not established, keep the bridge and revise the pilot.
+Dec 14 is a checkpoint, not authorization to switch automatically.
+
+The notes below are historical evidence and previews, not current rollout
+instructions. See the [fleet analysis and superseded proposal](research/FINAL-RECOMMENDATIONS-2026-12-07.md).
+
 ## Optional subscription mixes — preview without changing this setup
 
 [Subscription mixes](research/SUBSCRIPTION-MIXES.md) covers major OpenAI, Anthropic,

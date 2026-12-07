@@ -2,6 +2,19 @@
 
 Version history of `model-roles.yml`, newest first. Rationale and evidence live in `research/`.
 
+## v46
+
+Fleet allocation (owner decision, 2026-12-07; revisit on December 14).
+
+- `default` switches from GLM-5.3 to Sonnet 5.5 fleet-wide. Its only configured fallback is
+  `mistral/zai-glm-5-3`, which uses independent capacity and is text-only. No OpenAI hop is
+  configured for `default`. Use `read` on an image to invoke `vision` when running on GLM-5.3.
+- `cycleOrder` is `[default, slow, sage]`. `smol` remains bound to Sonnet 5.5 but drops out of
+  Ctrl+P because it duplicates `default`'s primary.
+- Everything else stays as configured, including Opus 5.5 for `slow` and `plan`, Sonnet 5.5 for
+  `task`, and the existing `critical` chain with no Fable hop. Use `reviewer` for routine PR
+  review, not `critical`; no agent binding changes.
+
 ## v45
 
 Model refresh after `omp models refresh` on omp 19.0.0 (owner request, 2026-11-19). Evidence and limits:
