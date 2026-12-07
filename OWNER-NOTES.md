@@ -460,6 +460,29 @@ workers from Sonnet to Opus out of worry about outcomes and is unsure it was war
   non-Anthropic" rule; alternative Opus 5.5 (SAME-MODEL vs Opus-produced work). Also point the harness at `reviewer`
   instead of `critical`. Applying = v46 with the AGENTS.md checklist, after owner approval.
 
+### Final fleet recommendations, 2026-12-07 (research only, not applied)
+
+All three machines measured with the same scripts, run from the Mac (stats.db synced first on the Mac, last synced
+10-02, and Lubuntu, last synced 08-25). All run omp 19.4.8 with v45 live (11/11 keys OK). Machine facts: Mac main turns
+are 74.3% Opus and 2.5% GLM. 19 sessions started on default and 3 had a real default turn. Mistral spend was $0.44 in
+November and $0.25 in December. 66 of 230 `task` runs were switched to Opus ($263.91 API-eq).
+
+GLM-5.3 worked from 12-01: a Mac probe today was delivered by `zai-glm-5-3`, and no machine logged a 402 in December.
+GLM-5.4 is still 403. Fleet-wide, 24 of 122 default-started sessions had a real default turn, about the same share
+(4 of 22) since 12-01.
+
+Machine-local gap: the Mac has no `auth.accountPolicies` Codex `reservePct: 0` entry, but Lubuntu does.
+
+Recommendations, none applied:
+- `default` -> Opus 5.5, with chain Sol 6.2 -> Grok 4.7 -> GLM-5.3.
+- `cycleOrder` `[default, smol, sage]`.
+- `critical` hop 2 Fable 5.2, plus an `agents/critical.md` same-provider flag.
+- Keep `task` on Sonnet and stop the sweeps.
+- Keep everything else.
+
+Details, the v46 delta and the revert are in
+[research/FINAL-RECOMMENDATIONS-2026-12-07.md](research/FINAL-RECOMMENDATIONS-2026-12-07.md).
+
 ## Daily workflow: choose the job, not a committee
 
 | Need | Normal choice |

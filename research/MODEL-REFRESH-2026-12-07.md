@@ -194,6 +194,11 @@ Omarchy Nov about $105, Dec 1-7 $0.
 
 ## Decision
 
+**Superseded 2026-12-07 (later the same day):** all three machines are now measured, and the default options below are
+closed in [FINAL-RECOMMENDATIONS-2026-12-07.md](FINAL-RECOMMENDATIONS-2026-12-07.md): GLM-5.3 worked from 12-01 (no
+December 402 anywhere), it stays a launch pad when available, and the recommendation is an Opus 5.5 `default` (not
+applied).
+
 - No change, no snapshot bump. Keep every `zai-glm-5-3` entry, `zai-glm-5-3-flash`, `mistral-large-4`. The requested
   GLM-5.3 -> 5.4 swap is blocked by the 403, also after a fresh login.
 - Keep `mistral/zai-glm-5-3` as default for now. If GLM-5.4 becomes entitled on the Vibe key, it is a like-for-like

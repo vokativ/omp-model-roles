@@ -316,6 +316,9 @@ Do not copy another machine's DB. Do not click "Classify with judge" in the dash
 
 ## Decision
 
+**Superseded 2026-12-07 (later the same day):** the fleet-wide answer, with the Mac and Lubuntu measured and each item
+below re-tested by adversarial review, is [FINAL-RECOMMENDATIONS-2026-12-07.md](FINAL-RECOMMENDATIONS-2026-12-07.md).
+
 Research only. No config change, no snapshot bump. Candidate changes the data suggests, for the owner (none applied):
 
 1. **The `default` question is not evaluable yet.** GLM-5.3 was unavailable 11-13..~12-04 (owner; Vibe allowance exhausted
