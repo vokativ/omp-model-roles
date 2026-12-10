@@ -1,47 +1,21 @@
-<#
+﻿<#
 .SYNOPSIS
-    omp-wt: Git Worktree Manager for OMP (Oh My Pi) for Windows PowerShell.
+    omp-wt: Git Worktree Manager for OMP (Oh My Pi) for Windows.
 .DESCRIPTION
     Creates and manages isolated Git worktrees for parallel OMP sessions.
     Supports interactive mode, human-readable listing, untracked config detection (.env, keystores),
-    and cleanup.
+    cleanup, and seamless execution across PowerShell, CMD, Windows Terminal, and Git Bash.
 #>
+$ErrorActionPreference = "Continue"
 
-[CmdletBinding(DefaultParameterSetName = "Default")]
-param(
-    [Parameter(Position = 0, ParameterSetName = "Default")]
-    [string]$Name,
-
-    [Parameter(Position = 1, ParameterSetName = "Default")]
-    [string]$BaseRef,
-
-    [Parameter(ParameterSetName = "List")]
-    [Alias("ls")]
-    [switch]$List,
-
-    [Parameter(ParameterSetName = "Remove")]
-    [Alias("rm", "delete")]
-    [string]$Remove,
-
-    [Parameter(ParameterSetName = "Prune")]
-    [switch]$Prune,
-
-    [Parameter(ParameterSetName = "Guide")]
-    [Alias("intro", "explain")]
-    [switch]$Guide,
-
-    [Parameter(ParameterSetName = "Help")]
-    [switch]$Help,
-
-    [switch]$CopyEnv,
-    [switch]$NoCopyEnv,
-    [switch]$Sibling,
-    [switch]$Nested,
-    [Alias("y")]
-    [switch]$Yes,
-
-    [string[]]$OmpArgs
-)
+function Normalize-Path ([string]$path) {
+    if (-not $path) { return "" }
+    try {
+        return [System.IO.Path]::GetFullPath($path).TrimEnd('\', '/')
+    } catch {
+        return $path.Replace('/', '\').TrimEnd('\', '/')
+    }
+}
 
 function Show-IntroGuide {
     Write-Host "================================================================================" -ForegroundColor Cyan
@@ -92,7 +66,8 @@ function Show-IntroGuide {
      > git merge investigate-auth
 
    • Clean up when finished:
-     > omp-wt -Remove investigate-auth
+     > omp-wt rm investigate-auth
+
 4. IMPORTANT THINGS TO KNOW:
    • One branch per worktree: Git will not let two worktrees checkout the same
      branch at the same time. This prevents conflicting changes.
@@ -104,87 +79,224 @@ function Show-IntroGuide {
 
 function Show-HelpMessage {
     Write-Host @"
-omp-wt - Launch OMP in an isolated Git Worktree
+omp-wt - Launch OMP in an isolated Git Worktree (Windows)
 
 USAGE:
     omp-wt                      Interactive wizard (prompts for a name)
     omp-wt <name>               Create/open worktree <name> and launch OMP
     omp-wt <name> <base-ref>    Create worktree <name> starting from <base-ref>
+    omp-wt <name> -- [args...]  Pass arguments directly to OMP (e.g. --model smol)
 
 COMMANDS:
-    omp-wt -List, ls            List all active worktrees with status & age
-    omp-wt -Remove <name>, rm   Delete a worktree and clean up git references
-    omp-wt -Prune               Clean up stale worktree metadata
+    omp-wt list, ls             List all active worktrees with status & age
+    omp-wt rm, remove <name>    Delete a worktree and clean up git references
+                                (-f, --force: force-remove a dirty worktree and delete its branch without prompts)
+    omp-wt prune                Clean up stale worktree metadata
     omp-wt path <name>          Print the absolute worktree path
-    omp-wt -Guide, intro        Show beginner visual guide to worktrees
-    omp-wt -Help                Show this help screen
+    omp-wt guide, intro         Show beginner visual guide to worktrees
+    omp-wt help, -h, --help     Show this help screen
 
 OPTIONS:
-    -CopyEnv                    Automatically copy detected local config (.env, keystores)
-    -NoCopyEnv                  Skip copying local configuration files
-    -Sibling                    Create worktree as a sibling directory (..\<repo>-<name>)
-    -Nested                     Create worktree inside project (.worktrees\<name>) [Default]
-    -Yes, -y                    Skip new-worktree confirmation
-    -OmpArgs @('--model','smol') Pass arguments to OMP
+    --copy-env, -CopyEnv        Automatically copy detected local config (.env, keystores)
+    --no-copy-env, -NoCopyEnv   Skip copying local configuration files
+    --sibling, -Sibling         Create worktree as a sibling directory (..\<repo>-<name>)
+    --nested, -Nested           Create worktree inside project (.worktrees\<name>) [Default]
+    -y, --yes, -Yes             Skip new-worktree confirmation
+    -f, --force                 With rm: skip the force-remove and delete-branch prompts
+
+ENVIRONMENT VARIABLES:
+    OMP_WT_MODE                 "nested" (default) or "sibling"
+    OMP_BIN                     Explicit path to omp executable
+    OMP_WT_NO_LAUNCH            "1" creates/prepares the worktree but does not launch OMP
 
 EXAMPLES:
     omp-wt                      # Interactive mode
     omp-wt fix-login            # Quick create & launch
     omp-wt spike-db main        # Branch from main
-    omp-wt -List                # See all active worktrees
-    omp-wt -Remove fix-login    # Clean up when done
-    omp-wt -Guide               # Read the beginner's guide
+    omp-wt fix-auth -- --model smol # Pass flags to OMP
+    omp-wt list                 # See all active worktrees
+    omp-wt rm fix-login         # Clean up when done
+    omp-wt guide                # Read the beginner's guide
 "@
 }
 
-# Handle Help and Guide early
-if ($Help -or $Name -eq "-h" -or $Name -eq "--help" -or $Name -eq "help") {
-    Show-HelpMessage
-    return
-}
-if ($Guide -or $Name -eq "guide" -or $Name -eq "intro" -or $Name -eq "explain") {
-    Show-IntroGuide
-    return
-}
-
-# Verify Git repository
-$isGit = git rev-parse --is-inside-work-tree 2>$null
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "Not inside a Git repository."
-    return
-}
-
-$commonGitDir = (git rev-parse --git-common-dir 2>$null).Trim()
-if (-not $commonGitDir) {
-    $commonGitDir = (git rev-parse --git-dir 2>$null).Trim()
-}
-if ($commonGitDir -and -not [System.IO.Path]::IsPathRooted($commonGitDir)) {
-    $commonGitDir = [System.IO.Path]::GetFullPath($commonGitDir)
-}
-
-if ($commonGitDir -and (Split-Path -Leaf $commonGitDir) -eq ".git") {
-    $mainRepoRoot = Split-Path -Parent $commonGitDir
-} else {
-    $mainRepoRoot = (git rev-parse --show-toplevel 2>$null).Trim()
-}
-
-$repoName = Split-Path -Leaf $mainRepoRoot
-
-function Get-CommandTypo ($inputStr) {
+function Get-CommandTypo ([string]$inputStr) {
     if (-not $inputStr) { return $null }
     $clean = $inputStr.TrimStart('-', '/').ToLower()
+
     switch ($clean) {
         { $_ -in 'intor','itnro','inrto','intr','introo','introd','into','inro' } { return 'intro' }
         { $_ -in 'gudie','gide','guied','gude','giude','guid','giud','guie' } { return 'guide' }
         { $_ -in 'explian','explan','expln','exlpain','xplain' } { return 'explain' }
-        { $_ -in 'lsit','listt','lis','lists','lit','lst','sl' } { return 'list' }
-        { $_ -in 'purne','prun','pruen','pune','prunne','pruner' } { return 'prune' }
+        { $_ -in 'lsit','listt','lis','lists','lit','lst','sl','lits' } { return 'list' }
+        { $_ -in 'purne','prun','pruen','pune','prunne','pruner','pru' } { return 'prune' }
         { $_ -in 'remov','remvoe','rmv','del','delet','dlete','delt','remoev' } { return 'remove' }
         { $_ -in 'hepl','hlp','hlep','halp','hellp','hep','hel' } { return 'help' }
         { $_ -in 'pth','paht','ptah' } { return 'path' }
         default { return $null }
     }
 }
+
+# Parse CLI arguments flexibly
+$Action = "Default"
+$Name = $null
+$BaseRef = $null
+$CopyEnv = $false
+$NoCopyEnv = $false
+$Sibling = $false
+$Nested = $false
+$Yes = $false
+$Force = $false
+$OmpArgs = @()
+
+$rawArgs = @($args)
+$afterDashDash = $false
+$positional = @()
+
+for ($i = 0; $i -lt $rawArgs.Count; $i++) {
+    $curr = $rawArgs[$i]
+    if ($afterDashDash) {
+        $OmpArgs += $curr
+        continue
+    }
+    if ($curr -eq "--") {
+        $afterDashDash = $true
+        continue
+    }
+
+    # Flags
+    if ($curr -match '^--?copy-?env$') {
+        $CopyEnv = $true
+        continue
+    }
+    if ($curr -match '^--?no-?copy-?env$') {
+        $NoCopyEnv = $true
+        continue
+    }
+    if ($curr -match '^--?sibling$') {
+        $Sibling = $true
+        continue
+    }
+    if ($curr -match '^--?nested$') {
+        $Nested = $true
+        continue
+    }
+    if ($curr -match '^--?y(es)?$') {
+        $Yes = $true
+        continue
+    }
+    if ($curr -match '^--?(f|force)$') {
+        $Force = $true
+        continue
+    }
+
+    # Help / Guide flags
+    if ($curr -match '^--?(h|help|\?)$' -or $curr -eq 'help') {
+        Show-HelpMessage
+        exit 0
+    }
+    if ($curr -match '^--?(guide|intro|explain)$' -or $curr -in 'guide', 'intro', 'explain') {
+        Show-IntroGuide
+        exit 0
+    }
+
+    # Subcommands
+    if ($curr -match '^--?(list|ls)$' -or $curr -in 'list', 'ls') {
+        $Action = "List"
+        continue
+    }
+    if ($curr -match '^--?prune$' -or $curr -eq 'prune') {
+        $Action = "Prune"
+        continue
+    }
+    if ($curr -match '^--?(rm|remove|delete)$' -or $curr -in 'rm', 'remove', 'delete') {
+        $Action = "Remove"
+        continue
+    }
+    if ($curr -match '^--?path$' -or $curr -eq 'path') {
+        $Action = "Path"
+        continue
+    }
+    if ($curr -in 'new', 'create', 'add') {
+        continue
+    }
+
+    # Unknown flags
+    if ($curr.StartsWith("-")) {
+        $flagTypo = Get-CommandTypo $curr
+        if ($flagTypo) {
+            Write-Host "Error: Unrecognized option '$curr'. Did you mean 'omp-wt $flagTypo'?" -ForegroundColor Red
+        } else {
+            Write-Host "Error: Unrecognized option '$curr'." -ForegroundColor Red
+        }
+        Write-Host "Run 'omp-wt --help' to see valid options." -ForegroundColor DarkGray
+        exit 1
+    }
+
+    $positional += $curr
+}
+
+# Assign positional values based on action
+if ($Action -eq "Remove" -or $Action -eq "Path") {
+    if ($positional.Count -gt 0) {
+        $Name = $positional[0]
+    }
+} elseif ($Action -eq "Default") {
+    if ($positional.Count -gt 0) {
+        $Name = $positional[0]
+    }
+    if ($positional.Count -gt 1) {
+        $BaseRef = $positional[1]
+    }
+    if ($positional.Count -gt 2) {
+        for ($k = 2; $k -lt $positional.Count; $k++) {
+            $OmpArgs += $positional[$k]
+        }
+    }
+}
+
+# Check for typo if action is Default and Name is given
+if ($Action -eq "Default" -and $Name) {
+    $typo = Get-CommandTypo $Name
+    if ($typo) {
+        Write-Host "Error: Unknown command '$Name'. Did you mean 'omp-wt $typo'?" -ForegroundColor Red
+        Write-Host "Run 'omp-wt --help' for usage, or 'omp-wt guide' for an introduction." -ForegroundColor DarkGray
+        exit 1
+    }
+}
+
+# Verify Git repository
+$isGit = git rev-parse --is-inside-work-tree 2>$null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Error: Not inside a Git repository." -ForegroundColor Red
+    exit 1
+}
+
+# Enable Git long paths support on Windows if not enabled
+try {
+    $longPaths = (git config --get core.longpaths 2>$null)
+    if ($longPaths -ne "true") {
+        git config --local core.longpaths true 2>$null
+    }
+} catch {}
+
+# Locate Git dirs and repository root
+$commonGitDir = (git rev-parse --git-common-dir 2>$null).Trim()
+if (-not $commonGitDir) {
+    $commonGitDir = (git rev-parse --git-dir 2>$null).Trim()
+}
+if ($commonGitDir) {
+    $commonGitDir = Normalize-Path $commonGitDir
+}
+
+if ($commonGitDir -and (Split-Path -Leaf $commonGitDir) -eq ".git") {
+    $mainRepoRoot = Normalize-Path (Split-Path -Parent $commonGitDir)
+} else {
+    $mainRepoRoot = Normalize-Path (git rev-parse --show-toplevel 2>$null).Trim()
+}
+
+$repoName = Split-Path -Leaf $mainRepoRoot
+
 function Get-DefaultBranch {
     $remoteHead = (git symbolic-ref refs/remotes/origin/HEAD 2>$null)
     if ($remoteHead) { return ($remoteHead -replace '^refs/remotes/origin/', '').Trim() }
@@ -197,50 +309,34 @@ function Get-DefaultBranch {
     return "HEAD"
 }
 
-function Get-WorktreePath ($worktreeName) {
+function Get-WorktreePath ([string]$worktreeName) {
     $isSiblingMode = if ($Nested) { $false } elseif ($Sibling) { $true } else { $env:OMP_WT_MODE -eq "sibling" }
     if ($isSiblingMode) {
-        return Join-Path (Split-Path -Parent $mainRepoRoot) "$repoName-$worktreeName"
+        return Normalize-Path (Join-Path (Split-Path -Parent $mainRepoRoot) "$repoName-$worktreeName")
     }
-    return Join-Path $mainRepoRoot ".worktrees\$worktreeName"
+    return Normalize-Path (Join-Path $mainRepoRoot ".worktrees\$worktreeName")
 }
 
-
-# Subcommand aliases
-if ($Name -eq "list" -or $Name -eq "ls") { $List = $true; $Name = $null }
-if ($Name -eq "prune") { $Prune = $true; $Name = $null }
-if ($Name -eq "rm" -or $Name -eq "remove" -or $Name -eq "delete") {
-    if (-not $BaseRef) {
-        Write-Error "Usage: omp-wt -Remove <name> or omp-wt rm <name>"
+# Command: Path
+if ($Action -eq "Path") {
+    if (-not $Name) {
+        Write-Host "Error: Specify worktree name." -ForegroundColor Red
+        Write-Host "Usage: omp-wt path <name>" -ForegroundColor DarkGray
         exit 1
     }
-    $Remove = $BaseRef
-    $Name = $null
-}
-if ($Name -eq "path") {
-    if (-not $BaseRef) {
-        Write-Error "Usage: omp-wt path <name>"
-        exit 1
-    }
-    Get-WorktreePath $BaseRef
+    Write-Output (Get-WorktreePath $Name)
     exit 0
 }
-if ($Name -eq "new" -or $Name -eq "create" -or $Name -eq "add") {
-    $Name = $BaseRef
-    $BaseRef = $null
+
+# Command: Prune
+if ($Action -eq "Prune") {
+    Write-Host "Pruning stale worktrees..." -ForegroundColor Cyan
+    git worktree prune -v
+    exit 0
 }
 
-# Check for mistyped commands
-if ($Name) {
-    $typo = Get-CommandTypo $Name
-    if ($typo) {
-        Write-Host "Error: Unknown command '$Name'. Did you mean 'omp-wt $typo'?" -ForegroundColor Red
-        Write-Host "Run 'omp-wt -Help' for usage, or 'omp-wt -Guide' for an introduction." -ForegroundColor DarkGray
-        exit 1
-    }
-}
-# List worktrees
-if ($List) {
+# Command: List
+if ($Action -eq "List") {
     Write-Host "`nGit Worktrees for " -NoNewline -ForegroundColor Cyan
     Write-Host $repoName -ForegroundColor Green
     Write-Host ""
@@ -250,14 +346,28 @@ if ($List) {
     $currentHead = $null
     $currentBranch = $null
 
-    function Print-WorktreeItem ($path, $branch, $head, $root) {
-        if (-not $path) { return }
-        $isMain = ($path -eq $root)
-        $displayName = if ($isMain) { "main" } else { Split-Path -Leaf $path }
-        $badge = if ($isMain) { "[main root]" } else { "[worktree]" }
-        $badgeColor = if ($isMain) { "Magenta" } else { "Blue" }
+    function Print-WorktreeItem ($rawPath, $branch, $head, $root) {
+        if (-not $rawPath) { return }
+        $normPath = Normalize-Path $rawPath
+        $normRoot = Normalize-Path $root
+        $isMain = ($normPath -eq $normRoot)
 
-        $lastLog = git -C $path log -1 --format="%cr|%s (%h)" 2>$null
+        if ($isMain) {
+            $displayName = "main"
+            $badge = "[main root]"
+            $badgeColor = "Magenta"
+        } else {
+            $nestedPrefix = (Normalize-Path (Join-Path $normRoot ".worktrees")) + "\"
+            if ($normPath.StartsWith($nestedPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $displayName = $normPath.Substring($nestedPrefix.Length)
+            } else {
+                $displayName = Split-Path -Leaf $normPath
+            }
+            $badge = "[worktree]"
+            $badgeColor = "Blue"
+        }
+
+        $lastLog = git -C $normPath log -1 --format="%cr|%s (%h)" 2>$null
         if ($lastLog) {
             $parts = $lastLog -split '\|', 2
             $timeAgo = $parts[0]
@@ -267,14 +377,18 @@ if ($List) {
             $commitMsg = "no commits"
         }
 
-        $dirtyFiles = @(git -C $path status --porcelain 2>$null)
+        $dirtyFiles = @(git -C $normPath status --porcelain 2>$null)
         $dirtyCount = $dirtyFiles.Count
 
         Write-Host "  • $displayName " -NoNewline -ForegroundColor White
+        Write-Host "$badge " -NoNewline -ForegroundColor $badgeColor
         $displayBranch = if ($branch) { $branch } else { "HEAD" }
-        Write-Host " (branch: $displayBranch)" -ForegroundColor Cyan
-        
-        if ($dirtyCount -eq 0) {
+        Write-Host "(branch: $displayBranch)" -ForegroundColor Cyan
+
+        if (-not (Test-Path $normPath)) {
+            Write-Host "    Status: " -NoNewline
+            Write-Host "✗ directory missing (stale)" -ForegroundColor Red
+        } elseif ($dirtyCount -eq 0) {
             Write-Host "    Status: " -NoNewline
             Write-Host "✓ clean" -ForegroundColor Green
         } else {
@@ -282,12 +396,14 @@ if ($List) {
             Write-Host "● $dirtyCount uncommitted file(s)" -ForegroundColor Yellow
         }
         Write-Host "    Latest: $commitMsg ($timeAgo)" -ForegroundColor DarkGray
-        Write-Host "    Path:   $path`n" -ForegroundColor DarkGray
+        Write-Host "    Path:   $normPath`n" -ForegroundColor DarkGray
     }
 
     foreach ($line in $porcelain) {
         if ($line -match '^worktree\s+(.*)') {
-            Print-WorktreeItem $currentWt $currentBranch $currentHead $mainRepoRoot
+            if ($currentWt) {
+                Print-WorktreeItem $currentWt $currentBranch $currentHead $mainRepoRoot
+            }
             $currentWt = $matches[1]
             $currentHead = $null
             $currentBranch = $null
@@ -299,68 +415,120 @@ if ($List) {
             $currentBranch = '(detached HEAD)'
         }
     }
-    Print-WorktreeItem $currentWt $currentBranch $currentHead $mainRepoRoot
+    if ($currentWt) {
+        Print-WorktreeItem $currentWt $currentBranch $currentHead $mainRepoRoot
+    }
 
     Write-Host "Next Actions:" -ForegroundColor White
     Write-Host "  omp-wt <name>          " -NoNewline -ForegroundColor Cyan
     Write-Host "Launch OMP in that worktree"
-    Write-Host "  omp-wt -Remove <name>  " -NoNewline -ForegroundColor Yellow
+    Write-Host "  omp-wt rm <name>       " -NoNewline -ForegroundColor Yellow
     Write-Host "Delete worktree and its branch"
     Write-Host "  git merge <branch>     " -NoNewline -ForegroundColor Green
     Write-Host "Merge changes into your current branch`n"
-    return
+    exit 0
 }
 
-# Prune worktrees
-if ($Prune) {
-    Write-Host "Pruning stale worktrees..." -ForegroundColor Cyan
-    git worktree prune -v
-    return
-}
+# Command: Remove
+if ($Action -eq "Remove") {
+    if (-not $Name) {
+        Write-Host "Error: Please specify the worktree name to remove." -ForegroundColor Red
+        Write-Host "Usage: omp-wt rm <name>" -ForegroundColor DarkGray
+        exit 1
+    }
 
-# Remove worktree
-if ($Remove) {
-    $targetPath = Join-Path $mainRepoRoot ".worktrees\$Remove"
-    if (-not (Test-Path $targetPath)) {
-        # Check active list
-        $porcelain = git worktree list --porcelain
-        foreach ($line in $porcelain) {
-            if ($line -match '^worktree\s+(.*)' -and ($matches[1] -like "*\$Remove" -or $matches[1] -like "*/$Remove")) {
-                $targetPath = $matches[1]
+    $expectedPath = Get-WorktreePath $Name
+    $foundPath = $null
+    $foundBranch = $null
+
+    $porcelain = git worktree list --porcelain
+    $currWt = $null
+    $currBr = $null
+
+    foreach ($line in $porcelain) {
+        if ($line -match '^worktree\s+(.*)') {
+            $currWt = $matches[1]
+            $currBr = $null
+        } elseif ($line -match '^branch\s+refs/heads/(.*)') {
+            $currBr = $matches[1]
+            $normCurr = Normalize-Path $currWt
+            if ($normCurr -eq $expectedPath -or (Split-Path -Leaf $normCurr) -eq $Name -or $currBr -eq $Name) {
+                $foundPath = $normCurr
+                $foundBranch = $currBr
+                break
+            }
+        } elseif ($line -eq 'detached') {
+            $normCurr = Normalize-Path $currWt
+            if ($normCurr -eq $expectedPath -or (Split-Path -Leaf $normCurr) -eq $Name) {
+                $foundPath = $normCurr
+                $foundBranch = $null
                 break
             }
         }
     }
 
-    if (-not (Test-Path $targetPath)) {
-        Write-Error "Worktree '$Remove' not found."
-        return
+    $targetPath = if ($foundPath) { $foundPath } else { $expectedPath }
+
+    if (-not (Test-Path $targetPath) -and -not $foundPath) {
+        Write-Host "Error: Worktree '$Name' not found at $targetPath." -ForegroundColor Red
+        exit 1
+    }
+
+    if ($targetPath -eq $mainRepoRoot) {
+        Write-Host "Error: Cannot remove the main repository root." -ForegroundColor Red
+        exit 1
     }
 
     Write-Host "Removing worktree: $targetPath" -ForegroundColor Yellow
     git worktree remove $targetPath 2>$null
     if ($LASTEXITCODE -ne 0) {
-        $confirm = Read-Host "Standard remove failed. Force remove? [y/N]"
-        if ($confirm -match "^[yY]$") {
-            git worktree remove --force $targetPath
+        $doForce = $Force
+        if (-not $doForce) {
+            $confirm = Read-Host "Standard remove failed. Force remove? [y/N]"
+            if ($confirm -match "^[yY]$") {
+                $doForce = $true
+            }
+        }
+        if ($doForce) {
+            git worktree remove --force $targetPath 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                git worktree remove --force --force $targetPath 2>$null
+                if ($LASTEXITCODE -ne 0) {
+                    Write-Host "Error: Failed to force-remove worktree. Try 'git worktree unlock ""$targetPath""'." -ForegroundColor Red
+                    exit 1
+                }
+            }
             Write-Host "✓ Worktree force-removed." -ForegroundColor Green
         } else {
-            Write-Host "Aborted."
-            return
+            Write-Host "Aborted." -ForegroundColor DarkGray
+            exit 1
         }
     } else {
         Write-Host "✓ Worktree removed." -ForegroundColor Green
     }
 
-    $branchCheck = git show-ref --verify --quiet "refs/heads/$Remove"
-    if ($LASTEXITCODE -eq 0) {
-        $delBranch = Read-Host "Delete branch '$Remove' too? [y/N]"
-        if ($delBranch -match "^[yY]$") {
-            git branch -D $Remove
-            Write-Host "✓ Branch '$Remove' deleted." -ForegroundColor Green
+    $branchToDelete = if ($foundBranch) { $foundBranch } else { $Name }
+    if ($branchToDelete) {
+        git show-ref --verify --quiet "refs/heads/$branchToDelete"
+        if ($LASTEXITCODE -eq 0) {
+            $doDelBranch = $Force
+            if (-not $doDelBranch) {
+                $delBranch = Read-Host "Delete branch '$branchToDelete' too? [y/N]"
+                if ($delBranch -match "^[yY]$") {
+                    $doDelBranch = $true
+                }
+            }
+            if ($doDelBranch) {
+                git branch -D $branchToDelete 2>$null
+                if ($LASTEXITCODE -eq 0) {
+                    Write-Host "✓ Branch '$branchToDelete' deleted." -ForegroundColor Green
+                } else {
+                    Write-Host "Warning: Could not delete branch '$branchToDelete'." -ForegroundColor Yellow
+                }
+            }
         }
     }
-    return
+    exit 0
 }
 
 # Interactive mode if name not provided
@@ -368,10 +536,10 @@ if (-not $Name) {
     $currBranch = (git branch --show-current 2>$null).Trim()
     if (-not $currBranch) { $currBranch = "HEAD" }
 
-    Write-Host "=== OMP Git Worktree Launcher ===" -ForegroundColor Cyan
+    Write-Host "=== OMP Git Worktree Launcher (Windows) ===" -ForegroundColor Cyan
     Write-Host "Repository:     $mainRepoRoot ($repoName)" -ForegroundColor DarkGray
     Write-Host "Current branch: $currBranch" -ForegroundColor Yellow
-    Write-Host "(Type 'omp-wt -Guide' anytime for a guide to worktrees)`n" -ForegroundColor DarkGray
+    Write-Host "(Type 'omp-wt guide' anytime for an introduction to worktrees)`n" -ForegroundColor DarkGray
 
     $activeCount = @(git worktree list).Count
     if ($activeCount -gt 1) {
@@ -398,26 +566,69 @@ if (-not $Name) {
     }
 }
 
-# Resolve Worktree Path
+# Sanitize worktree name
+$Name = $Name.TrimStart('/', '\').TrimEnd('/', '\')
+git check-ref-format --branch "$Name" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Error: Invalid branch/worktree name '$Name'." -ForegroundColor Red
+    exit 1
+}
+
 $isSibling = if ($Nested) { $false } elseif ($Sibling) { $true } else { $env:OMP_WT_MODE -eq "sibling" }
 $wtPath = Get-WorktreePath $Name
 
 # Auto-exclude .worktrees if nested
-if (-not $isSibling) {
+if (-not $isSibling -and $commonGitDir) {
     $excludeFile = Join-Path $commonGitDir "info\exclude"
     $excludeDir = Split-Path -Parent $excludeFile
     if (-not (Test-Path $excludeDir)) { New-Item -ItemType Directory -Path $excludeDir -Force | Out-Null }
     if (Test-Path $excludeFile) {
-        $content = Get-Content $excludeFile -Raw 2>$null
-        if ($content -notmatch "\.worktrees") { Add-Content $excludeFile ".worktrees/" }
+        $excludeContent = Get-Content $excludeFile -Raw 2>$null
+        if ($excludeContent -notmatch "\.worktrees") {
+            Add-Content $excludeFile ".worktrees/"
+        }
     } else {
         Set-Content $excludeFile ".worktrees/"
     }
 }
 
-# Create worktree if not exists
-if (Test-Path $wtPath) {
-    Write-Host "→ Opening existing worktree: $wtPath" -ForegroundColor Cyan
+# Check if worktree is already registered
+$isRegistered = $false
+$porcelain = git worktree list --porcelain
+foreach ($line in $porcelain) {
+    if ($line -match '^worktree\s+(.*)') {
+        if ((Normalize-Path $matches[1]) -eq $wtPath) {
+            $isRegistered = $true
+            break
+        }
+    }
+}
+
+if ($isRegistered) {
+    if (Test-Path $wtPath) {
+        Write-Host "→ Opening existing worktree: $wtPath" -ForegroundColor Cyan
+    } else {
+        Write-Host "Warning: Worktree is registered in Git but missing from disk at $wtPath." -ForegroundColor Yellow
+        Write-Host "Run 'omp-wt prune' or 'omp-wt rm $Name' to clean up stale metadata." -ForegroundColor DarkGray
+        exit 1
+    }
+} elseif (Test-Path $wtPath) {
+    # Check if directory is already a worktree
+    $isWtDir = $false
+    $wtCommon = (git -C $wtPath rev-parse --git-common-dir 2>$null).Trim()
+    if ($wtCommon) {
+        $wtCommon = Normalize-Path $wtCommon
+        if ($wtCommon -eq $commonGitDir) {
+            $isWtDir = $true
+        }
+    }
+    if ($isWtDir) {
+        Write-Host "→ Opening existing worktree: $wtPath" -ForegroundColor Cyan
+    } else {
+        Write-Host "Error: Directory '$wtPath' already exists but is not a registered worktree of this repository." -ForegroundColor Red
+        Write-Host "Please remove or rename the existing directory first." -ForegroundColor DarkGray
+        exit 1
+    }
 } else {
     Write-Host "→ Creating worktree: $Name" -ForegroundColor Cyan
     Write-Host "  Location: $wtPath" -ForegroundColor DarkGray
@@ -446,7 +657,7 @@ if (Test-Path $wtPath) {
                 $baseChoice = Read-Host "Select base [1/2, or 'n' to cancel]"
                 switch ($baseChoice) {
                     "2" { $BaseRef = $currentBranch }
-                    { $_ -in "n", "q", "abort", "cancel" } { Write-Host "Aborted." -ForegroundColor DarkGray; return }
+                    { $_ -in "n", "q", "abort", "cancel" } { Write-Host "Aborted." -ForegroundColor DarkGray; exit 0 }
                     "" { $BaseRef = $defaultBranch }
                     "1" { $BaseRef = $defaultBranch }
                     default { $BaseRef = $baseChoice }
@@ -461,7 +672,7 @@ if (Test-Path $wtPath) {
             $confirm = Read-Host "Create new worktree and branch '$Name' from $BaseRef? [Y/n]"
             if ($confirm -and $confirm -notmatch "^[yY]$") {
                 Write-Host "Aborted." -ForegroundColor DarkGray
-                return
+                exit 0
             }
         }
         Write-Host "  Creating new branch '$Name' from $BaseRef..." -ForegroundColor DarkGray
@@ -470,7 +681,7 @@ if (Test-Path $wtPath) {
     }
     Write-Host "✓ Worktree ready!`n" -ForegroundColor Green
 
-    # Untracked config detection (Android, iOS, Web, Python)
+    # Untracked config files detection
     $patterns = @(
         ".env", ".env.local", ".env.development", ".env.development.local",
         ".env.production", ".env.production.local", ".env.test", ".env.staging",
@@ -486,9 +697,14 @@ if (Test-Path $wtPath) {
 
     $foundConfigs = [System.Collections.Generic.List[string]]::new()
     foreach ($pat in $patterns) {
-        $items = Get-ChildItem -Path (Join-Path $mainRepoRoot $pat) -File -ErrorAction SilentlyContinue
+        $searchPath = Join-Path $mainRepoRoot $pat
+        $items = Get-ChildItem -Path $searchPath -File -ErrorAction SilentlyContinue
         foreach ($item in $items) {
             $rel = $item.FullName.Substring($mainRepoRoot.Length).TrimStart('\', '/')
+            # Check if tracked by Git
+            git -C $mainRepoRoot ls-files --error-unmatch -- $rel 2>$null
+            if ($LASTEXITCODE -eq 0) { continue }
+
             $destFile = Join-Path $wtPath $rel
             if (-not (Test-Path $destFile) -and -not $foundConfigs.Contains($rel)) {
                 $foundConfigs.Add($rel)
@@ -514,23 +730,77 @@ if (Test-Path $wtPath) {
         }
 
         if ($doCopy) {
+            $copiedCount = 0
             foreach ($cf in $foundConfigs) {
                 $src = Join-Path $mainRepoRoot $cf
                 $dst = Join-Path $wtPath $cf
                 $dstDir = Split-Path -Parent $dst
                 if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Path $dstDir -Force | Out-Null }
                 Copy-Item -Path $src -Destination $dst -Force
+                $copiedCount++
             }
-            Write-Host "✓ Copied $($foundConfigs.Count) config file(s) to worktree.`n" -ForegroundColor Green
+            Write-Host "✓ Copied $copiedCount config file(s) to worktree.`n" -ForegroundColor Green
+        } else {
+            Write-Host "Skipped copying config files.`n" -ForegroundColor DarkGray
         }
     }
 }
 
-# Launch OMP
-Write-Host "Launching OMP in: $wtPath`n" -ForegroundColor Green
-Push-Location $wtPath
-try {
-    omp $OmpArgs
-} finally {
-    Pop-Location
+# Check if launch is bypassed via environment variable
+if ($env:OMP_WT_NO_LAUNCH -eq "1") {
+    Write-Host "Worktree ready at: $wtPath (launch skipped by OMP_WT_NO_LAUNCH)" -ForegroundColor Green
+    exit 0
+}
+
+# Resolve OMP executable
+$ompExecutable = $null
+if ($env:OMP_BIN -and (Test-Path $env:OMP_BIN)) {
+    $ompExecutable = $env:OMP_BIN
+}
+
+if (-not $ompExecutable) {
+    $cmd = Get-Command omp -ErrorAction SilentlyContinue
+    if ($cmd) {
+        $ompExecutable = $cmd.Source
+    }
+}
+
+if (-not $ompExecutable) {
+    $candidates = @(
+        (Join-Path $env:LOCALAPPDATA "omp\omp.exe"),
+        (Join-Path $HOME ".local\bin\omp.exe"),
+        (Join-Path $HOME ".local\bin\omp.cmd"),
+        (Join-Path $HOME ".local\bin\omp"),
+        "C:\Program Files\omp\omp.exe"
+    )
+    foreach ($cand in $candidates) {
+        if ($cand -and (Test-Path $cand)) {
+            $ompExecutable = $cand
+            break
+        }
+    }
+}
+
+# Launch OMP or drop into shell
+if ($ompExecutable) {
+    Write-Host "Launching OMP in: $wtPath`n" -ForegroundColor Green
+    Push-Location $wtPath
+    try {
+        if ($OmpArgs -and $OmpArgs.Count -gt 0) {
+            & $ompExecutable @OmpArgs
+        } else {
+            & $ompExecutable
+        }
+    } finally {
+        Pop-Location
+    }
+} else {
+    Write-Host "Warning: 'omp' command not found or not in PATH." -ForegroundColor Yellow
+    Write-Host "Entering worktree directory: $wtPath`n" -ForegroundColor DarkGray
+    Push-Location $wtPath
+    try {
+        powershell.exe -NoLogo
+    } finally {
+        Pop-Location
+    }
 }

@@ -105,11 +105,14 @@ ${BOLD}OPTIONS & FLAGS:${RESET}
     ${YELLOW}--sibling${RESET}                   Create worktree as a sibling directory (../<repo>-<name>)
     ${YELLOW}--nested${RESET}                    Create worktree inside project (.worktrees/<name>) [Default]
     ${YELLOW}-y, --yes${RESET}                   Skip new-worktree confirmation
+    ${YELLOW}-f, --force${RESET}                 With rm: skip the force-remove and delete-branch prompts
 
 ${BOLD}ENVIRONMENT VARIABLES:${RESET}
     ${DIM}OMP_WT_MODE${RESET}                 "nested" (default) or "sibling"
 
     ${DIM}OMP_BIN${RESET}                     Path to omp binary (default: auto-detected in PATH)
+
+    ${DIM}OMP_WT_NO_LAUNCH${RESET}            "1" creates/prepares the worktree but does not launch OMP
 
 ${BOLD}EXAMPLES:${RESET}
     omp-wt                      # Interactive mode
@@ -154,16 +157,28 @@ if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 fi
 
 # Locate common/main git directory and project root
+normalize_path() {
+    local p="$1"
+    if [ -z "$p" ]; then echo ""; return; fi
+    if command -v cygpath >/dev/null 2>&1; then
+        cygpath -u "$p" | sed 's|/\+$||'
+    else
+        echo "${p%/}"
+    fi
+}
+
 COMMON_GIT_DIR="$(git rev-parse --git-common-dir 2>/dev/null || git rev-parse --git-dir)"
-if [[ "$COMMON_GIT_DIR" != /* ]]; then
+if [[ "$COMMON_GIT_DIR" != /* ]] && ! [[ "$COMMON_GIT_DIR" =~ ^[a-zA-Z]: ]]; then
     COMMON_GIT_DIR="$(cd "$COMMON_GIT_DIR" && pwd)"
 fi
+COMMON_GIT_DIR="$(normalize_path "$COMMON_GIT_DIR")"
 
 if [ -d "$COMMON_GIT_DIR" ] && [ "$(basename "$COMMON_GIT_DIR")" = ".git" ]; then
     MAIN_REPO_ROOT="$(dirname "$COMMON_GIT_DIR")"
 else
-    MAIN_REPO_ROOT="$(git rev-parse --show-toplevel)"
+    MAIN_REPO_ROOT="$(normalize_path "$(git rev-parse --show-toplevel)")"
 fi
+MAIN_REPO_ROOT="$(normalize_path "$MAIN_REPO_ROOT")"
 
 REPO_NAME="$(basename "$MAIN_REPO_ROOT")"
 
@@ -175,6 +190,12 @@ else
     if [ -z "$OMP_EXEC" ] || [ ! -x "$OMP_EXEC" ]; then
         if [ -x "$HOME/.local/bin/omp" ]; then
             OMP_EXEC="$HOME/.local/bin/omp"
+        elif [ -x "$HOME/.local/bin/omp.exe" ]; then
+            OMP_EXEC="$HOME/.local/bin/omp.exe"
+        elif [ -n "${LOCALAPPDATA:-}" ] && [ -x "$LOCALAPPDATA/omp/omp.exe" ]; then
+            OMP_EXEC="$LOCALAPPDATA/omp/omp.exe"
+        elif [ -x "/c/Users/$(whoami)/AppData/Local/omp/omp.exe" ]; then
+            OMP_EXEC="/c/Users/$(whoami)/AppData/Local/omp/omp.exe"
         elif [ -x "/opt/homebrew/bin/omp" ]; then
             OMP_EXEC="/opt/homebrew/bin/omp"
         elif [ -x "/usr/local/bin/omp" ]; then
@@ -209,11 +230,10 @@ ensure_exclude() {
 
 # Human-readable worktree listing
 print_wt_item() {
-    local path="$1"
+    local path="$(normalize_path "$1")"
     local branch="$2"
     local head="$3"
-    local main_root="$4"
-    
+    local main_root="$(normalize_path "$4")"
     local name
     local tag
     if [ "$path" = "$main_root" ]; then
@@ -464,12 +484,20 @@ case "${1:-}" in
         exit 0
         ;;
     rm|remove|delete)
-        if [ -z "${2:-}" ]; then
+        shift
+        TARGET_NAME=""
+        FORCE_REMOVE="no"
+        for arg in "$@"; do
+            case "$arg" in
+                -f|--force) FORCE_REMOVE="yes" ;;
+                *) if [ -z "$TARGET_NAME" ]; then TARGET_NAME="$arg"; fi ;;
+            esac
+        done
+        if [ -z "$TARGET_NAME" ]; then
             echo -e "${RED}Error:${RESET} Please specify the worktree name to remove." >&2
-            echo -e "Usage: ${BOLD}omp-wt rm <name>${RESET}" >&2
+            echo -e "Usage: ${BOLD}omp-wt rm <name> [--force]${RESET}" >&2
             exit 1
         fi
-        TARGET_NAME="$2"
         TARGET_PATH="$(get_worktree_path "$TARGET_NAME")"
 
         # Search for registered worktree matching path, relative name, or branch
@@ -523,8 +551,12 @@ case "${1:-}" in
             echo -e "${GREEN}✓ Worktree directory removed.${RESET}"
         else
             echo -e "${YELLOW}Standard remove failed:${RESET} ${remove_err}"
-            echo -ne "${BOLD}Force remove? [y/N]${RESET} "
-            read -r CONFIRM || true
+            if [ "$FORCE_REMOVE" = "yes" ]; then
+                CONFIRM="y"
+            else
+                echo -ne "${BOLD}Force remove? [y/N]${RESET} "
+                read -r CONFIRM || true
+            fi
             if [[ "$CONFIRM" =~ ^[Yy]$ ]]; then
                 if ! git worktree remove --force "$TARGET_PATH" 2>/dev/null; then
                     if git worktree remove --force --force "$TARGET_PATH" 2>/dev/null; then
@@ -544,8 +576,12 @@ case "${1:-}" in
 
         branch_to_delete="${FOUND_BRANCH:-$TARGET_NAME}"
         if [ -n "$branch_to_delete" ] && git show-ref --verify --quiet "refs/heads/${branch_to_delete}"; then
-            echo -ne "${YELLOW}Delete branch '${branch_to_delete}' too? [y/N]${RESET} "
-            read -r DEL_BRANCH || true
+            if [ "$FORCE_REMOVE" = "yes" ]; then
+                DEL_BRANCH="y"
+            else
+                echo -ne "${YELLOW}Delete branch '${branch_to_delete}' too? [y/N]${RESET} "
+                read -r DEL_BRANCH || true
+            fi
             if [[ "$DEL_BRANCH" =~ ^[Yy]$ ]]; then
                 if git branch -D "$branch_to_delete" 2>/dev/null; then
                     echo -e "${GREEN}✓ Branch '${branch_to_delete}' deleted.${RESET}"
@@ -782,6 +818,12 @@ else
 
     # Handle local configs & secrets
     handle_untracked_configs "$WT_PATH" "$AUTO_COPY_ENV"
+fi
+
+# Check if launch is bypassed via environment variable
+if [ "${OMP_WT_NO_LAUNCH:-}" = "1" ]; then
+    echo -e "${GREEN}Worktree ready at:${RESET} ${WT_PATH} ${DIM}(launch skipped by OMP_WT_NO_LAUNCH)${RESET}"
+    exit 0
 fi
 
 # Launch OMP in the worktree directory

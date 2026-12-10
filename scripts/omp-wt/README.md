@@ -50,11 +50,15 @@ cp scripts/omp-wt/omp-wt.sh ~/.local/bin/omp-wt
 chmod +x ~/.local/bin/omp-wt
 ```
 
-### Windows (PowerShell)
+### Windows (PowerShell, Command Prompt, Windows Terminal, Git Bash)
 In a PowerShell window:
 ```powershell
 .\scripts\omp-wt\install.ps1
 ```
+
+The installer copies `omp-wt.ps1`, the `omp-wt.cmd` launcher, and the Bash script (as `omp-wt`, for Git Bash) to `~\.local\bin` (override with `OMP_WT_INSTALL_DIR`), adds that folder to your user `PATH`, and adds an `omp-wt` alias to both Windows PowerShell 5.1 and PowerShell 7 profiles. `omp-wt.cmd` works even when the PowerShell execution policy blocks scripts. Open a new terminal afterward.
+
+Windows test suite (temporary repository, no OMP launch): `pwsh -File scripts\omp-wt\test-windows.ps1`.
 
 ---
 
@@ -138,7 +142,7 @@ When you are done with an experiment or have finished merging:
 ```bash
 omp-wt rm auth-spike
 ```
-*(This safely removes the `.worktrees/auth-spike` folder and asks if you also want to delete the branch.)*
+*(This safely removes the `.worktrees/auth-spike` folder and asks if you also want to delete the branch. `omp-wt rm auth-spike --force` skips both prompts: it force-removes a worktree with uncommitted changes and deletes its branch.)*
 ---
 
 ## Local Config & Stack-Specific Guidance
