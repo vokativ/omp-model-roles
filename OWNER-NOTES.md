@@ -6,6 +6,12 @@ billing details, and workflow habits, each as of its dated note — point-in-tim
 Current values: [model-roles.yml](model-roles.yml). Per-version history: [CHANGELOG.md](CHANGELOG.md).
 Methodology: [research/RESEARCH-PLAYBOOK.md](research/RESEARCH-PLAYBOOK.md).*
 
+## 2026-12-29 — v50 dead Grok fallback
+
+`xai-oauth/grok-build` failed with a 404 in a real subagent run and in a direct probe, although `omp models` still lists
+it. `grok-4.7` and `grok-composer-2.5-fast` answered. Applied on Omarchy only; Lubuntu is offline and still needs v49 and
+v50.
+
 ## 2026-12-29 — v49 Mistral 5 fallbacks
 
 Applied on Omarchy only. Lubuntu kept dropping off the network and the owner chose to skip it for now: last confirmed on

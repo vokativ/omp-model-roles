@@ -1,6 +1,6 @@
 # OMP model roles: a reasoned setup you can adapt
 
-**Snapshot: 2026-12-29 · v49**. Stale after ~4-6 weeks, or right away if
+**Snapshot: 2026-12-29 · v50**. Stale after ~4-6 weeks, or right away if
 a model below is missing from `omp models`.
 
 This is the owner's [OMP](https://github.com/can1357/oh-my-pi) role and fallback configuration
@@ -58,15 +58,15 @@ whether I want the optional custom roles, and apply nothing until I confirm.
 | Role | Used by OMP for | Primary → fallbacks | Why |
 |---|---|---|---|
 | `default` | the main session | Sonnet 5.6 → Mistral 5 Flash (`mistral/mistral-5-flash`) | Sonnet handles everyday work; Mistral 5 Flash is the only configured fallback, reads images and uses a separate quota. |
-| `smol` | prewalk / plan-yolo execution target, agents bound to `@smol` | Sonnet 5.6 → Mistral 5 Flash → GPT-6.1 Terra → Grok Build | Here `smol` implements after Opus has planned, so it needs a capable model. With a small main pool, use Mistral 5 Flash instead ([probes](research/TERRA-MISTRAL5-EVALUATION-2026-12-29.md)). |
+| `smol` | prewalk / plan-yolo execution target, agents bound to `@smol` | Sonnet 5.6 → Mistral 5 Flash → GPT-6.1 Terra → Grok 4.7 | Here `smol` implements after Opus has planned, so it needs a capable model. With a small main pool, use Mistral 5 Flash instead ([probes](research/TERRA-MISTRAL5-EVALUATION-2026-12-29.md)). |
 | `slow` | deep reasoning (`@slow`), the `architect` agent | Opus 5.6 → Sol 6.2 → Grok 4.7 | Strongest depth model on the largest pool. Each fallback is the depth model of another subscription. |
 | `plan` | the model used while plan mode is active | same chain as `slow` | Planning gets the same depth as `slow`. |
-| `task` | `task` subagents | Sonnet 5.6 → Sol 6.2 → GLM-5.3 → Grok Build | Kept over GLM-5.3 and Gemini 3.8 Flash after a head-to-head ([research](research/TASK-ROLE-EVALUATION.md)). |
+| `task` | `task` subagents | Sonnet 5.6 → Sol 6.2 → GLM-5.3 → Grok 4.7 | Kept over GLM-5.3 and Gemini 3.8 Flash after a head-to-head ([research](research/TASK-ROLE-EVALUATION.md)). |
 | `vision` | inspecting images via `read` when the session model is text-only | Sonnet 5.6 → Sol 6.2 → Mistral 5 Flash → Grok 4.7 | Sonnet handles images natively, and so does `default`'s fallback. Mistral 5 Flash matched Large 4 on accuracy and was faster and cheaper ([test](research/MISTRAL5-VISION-2026-12-29.md)). |
-| `commit` | `omp commit` messages | Haiku 5.5 (low) → Luna → Grok Build | 5.6 s vs 44.8 s for Grok Build on the same commit. Short, bounded work. |
+| `commit` | `omp commit` messages | Haiku 5.5 (low) → Luna → Grok 4.7 | 5.6 s vs 44.8 s for Grok Build on the same commit. Short, bounded work. |
 | `tiny` | session titles and small jobs; `sonic` subagents (override below) | Haiku 5.5 (low) → Mistral 5 Nano → Luna → Grok Composer 2.5 Fast | Cheapest capable model for frequent tiny calls. |
 | `widget` | live widgets for background jobs | Haiku 5.5 (low) → Grok Composer 2.5 Fast | If unassigned, it resolves like `smol` (Sonnet), which is wasteful for status widgets. |
-| `advisor` | the per-turn advisor, **only if `advisor.enabled`** (off by default and here) | Haiku 5.5 (low) → Luna → Grok Build | A cheap reviewer. It does nothing unless you enable it. |
+| `advisor` | the per-turn advisor, **only if `advisor.enabled`** (off by default and here) | Haiku 5.5 (low) → Luna → Grok 4.7 | A cheap reviewer. It does nothing unless you enable it. |
 | `judge` | semantic `find`, the `auto` thinking level, auto-prewalk, `judge()` in eval, smart stop detection | TypeSafe Jev 1.14 → OpenRouter Jev 1.14 → Jev 1.13 → Liquid d1.2 | Needs a native judgment API. No chat subscription includes one; see [Judge options](#judge-options). |
 
 Overrides: `task.agentModelOverrides.sonic: "@tiny"` sends bundled `sonic` workers to Haiku

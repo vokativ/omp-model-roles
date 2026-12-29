@@ -1,5 +1,5 @@
 ## OMP model-role export — comprehensive quota-aware allocation
-## Generated: 2026-12-29 · Snapshot version: 49
+## Generated: 2026-12-29 · Snapshot version: 50
 ## Stale? See research/RESEARCH-PLAYBOOK.md's staleness check before importing or re-deriving.
 ## Version history and rationale per version: CHANGELOG.md.
 ##
@@ -7,7 +7,7 @@
 ##   - anthropic        (Claude Max 5x, $100/mo — default/smol/task/vision/security on Sonnet 5.6; slow/plan on Opus 5.6; sage on Fable; Haiku for commit/advisor/tiny/widget)
 ##   - openai-codex      (ChatGPT Plus, $20/mo — critical + review primary (gpt-6.2-sol); first fallback in slow/plan/task/vision and role-level sage chain (security keeps gpt-6.1-sol); Terra (gpt-6.1-terra) in smol; Luna in tiny/commit/advisor)
 ##   - google-antigravity (Google AI Pro, ~$20/mo — no role or chain uses it since v44; only generate_image resolves models on its own)
-##   - xai-oauth         (X Premium, $8/mo bundled SuperGrok credits — last-tier fallbacks; Grok Build/Composer end the cheap chains)
+##   - xai-oauth         (X Premium, $8/mo bundled SuperGrok credits — last-tier fallbacks; Grok 4.7 and Composer end the cheap chains)
 ##   - mistral           (Mistral EDU/student Pro plan key via /login mistral — Mistral 5 Flash fallback for default/smol/vision; Mistral 5 Nano for tiny; GLM-5.3 for task/review; no omp usage meter. Mistral 5 is Public Preview: no data-collection opt-out)
 ##   - typesafe          (API key with prepaid credit via /login typesafe — judge primary: typesafe/jev-1.14.0)
 ##   - openrouter        (API key with prepaid credit — judge fallbacks only: Jev via OpenRouter Decisions, then Liquid d1.2)
@@ -46,7 +46,7 @@ retry:
     smol:
       - mistral/mistral-5-flash
       - openai-codex/gpt-6.1-terra
-      - xai-oauth/grok-build
+      - xai-oauth/grok-4.7
     slow:
       - openai-codex/gpt-6.2-sol
       - xai-oauth/grok-4.7
@@ -56,17 +56,17 @@ retry:
     task:
       - openai-codex/gpt-6.2-sol
       - mistral/zai-glm-5-3
-      - xai-oauth/grok-build
+      - xai-oauth/grok-4.7
     vision:
       - openai-codex/gpt-6.2-sol
       - mistral/mistral-5-flash
       - xai-oauth/grok-4.7
     commit:
       - openai-codex/gpt-6-luna
-      - xai-oauth/grok-build
+      - xai-oauth/grok-4.7
     advisor:
       - openai-codex/gpt-6-luna
-      - xai-oauth/grok-build
+      - xai-oauth/grok-4.7
     tiny:
       - mistral/mistral-5-nano
       - openai-codex/gpt-6-luna

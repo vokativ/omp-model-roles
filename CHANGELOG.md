@@ -2,6 +2,11 @@
 
 Version history of `model-roles.yml`, newest first. Rationale and evidence live in `research/`.
 
+## v50
+
+- Fix: `xai-oauth/grok-build` returns 404 ("does not exist or your team does not have access"), so it was a dead last
+  fallback. Replaced with `xai-oauth/grok-4.7` in `smol`, `task`, `commit` and `advisor`.
+
 ## v49
 
 Mistral 5 fallbacks (owner decision, 2026-12-29; the owner accepted the Public Preview data terms). Evidence:
