@@ -8,7 +8,7 @@ Methodology: [research/RESEARCH-PLAYBOOK.md](research/RESEARCH-PLAYBOOK.md).*
 
 ## 2026-12-29 — v47 model refresh
 
-Sonnet/Opus 5.5 -> 5.6 and Luna 6 -> GPT-5.6 Luna applied on Omarchy and Lubuntu (see
+Sonnet/Opus 5.5 -> 5.6 applied (Luna stays `gpt-6-luna`; a swap to `gpt-5.6-luna` was reverted, it is the older line) on Omarchy and Lubuntu (see
 [research/MODEL-REFRESH-2026-12-29.md](research/MODEL-REFRESH-2026-12-29.md)). Omarchy's Anthropic OAuth
 token had expired; the owner re-logged in during the apply and Opus 5.6 then answered on Omarchy. The v46
 notes below still say "5.5" for the models they describe at that date. Mac not updated (not requested).

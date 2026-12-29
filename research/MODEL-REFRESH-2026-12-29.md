@@ -15,7 +15,7 @@ on omp 19.8.14, live entitlement probes, and a short web pass. Meters before: Co
 | `anthropic/claude-fable-5-2` (sage) | none | Keep | Latest Fable. |
 | `openai-codex/gpt-6.2-sol` (review/critical primaries; slow/plan/task/vision/sage hops) | `gpt-6.3-astra` only (different tier; no 6.3 Sol) | Keep | No newer Sol in the catalog; Astra is not a Sol substitute. `gpt-5.6-sol` exists for ChatGPT Work but is not in the omp Codex catalog. |
 | `openai-codex/gpt-6.1-sol` (security hop) | none | Keep | |
-| `openai-codex/gpt-6-luna` (smol/commit/advisor/tiny hops) | `gpt-5.6-luna` | **Swap to 5.6-luna** | Entitled and answering on Plus (probe, 2026-12-29). OpenAI's current Luna line is GPT-5.6 Sol/Terra/Luna; GPT-5.6 Luna remains available in Work and Codex ([OpenAI Help](https://help.openai.com/en/articles/20001354-gpt-5-6-in-chatgpt-codex-and-the-api), vendor). 272K context, same thinking levels. |
+| `openai-codex/gpt-6-luna` (smol/commit/advisor/tiny hops) | `gpt-5.6-luna` (older line) | **Keep `gpt-6-luna`** | `gpt-5.6-luna` was applied first on the assumption that 5.6 > 6; CHANGELOG shows it was the line upgraded *to* `gpt-6-luna` earlier. No source ranks them otherwise. Reverted live on both machines the same day. |
 
 Not adopted: `gpt-6.3-astra` (no role uses Astra), `gpt-6.1-terra` (still no OMP probe, see
 [MODEL-REFRESH-2026-12-07.md](MODEL-REFRESH-2026-12-07.md)).
@@ -41,5 +41,4 @@ Not adopted: `gpt-6.3-astra` (no role uses Astra), `gpt-6.1-terra` (still no OMP
 - **Anthropic login was expired on Omarchy** (disabled 4d15h); the owner re-logged in mid-apply and
   `claude-opus-5-6` then answered on Omarchy. Lubuntu's token warned of expiry within ~9h of the apply.
 - Mac not updated (not requested).
-- Luna lineage note: OpenAI's naming mixes GPT-5.6 and GPT-6.x lines; `gpt-5.6-luna` is the
-  current cheap Codex Luna per OpenAI's Help Center and the only newer Luna in the catalog.
+- Luna lineage: OpenAI's naming mixes GPT-5.6 and GPT-6.x lines; `gpt-5.6-luna` is not newer than `gpt-6-luna`.

@@ -5,7 +5,7 @@
 ##
 ## Assumes these logins exist on the target machine:
 ##   - anthropic        (Claude Max 5x, $100/mo — default/smol/task/vision/security on Sonnet 5.6; slow/plan on Opus 5.6; sage on Fable; Haiku for commit/advisor/tiny/widget)
-##   - openai-codex      (ChatGPT Plus, $20/mo — critical + review primary (gpt-6.2-sol); first fallback in slow/plan/task/vision and role-level sage chain (security keeps gpt-6.1-sol); GPT-5.6 Luna in smol/tiny/commit/advisor)
+##   - openai-codex      (ChatGPT Plus, $20/mo — critical + review primary (gpt-6.2-sol); first fallback in slow/plan/task/vision and role-level sage chain (security keeps gpt-6.1-sol); Luna in smol/tiny/commit/advisor)
 ##   - google-antigravity (Google AI Pro, ~$20/mo — no role or chain uses it since v44; only generate_image resolves models on its own)
 ##   - xai-oauth         (X Premium, $8/mo bundled SuperGrok credits — last-tier fallbacks; Grok Build/Composer end the cheap chains)
 ##   - mistral           (Mistral EDU/student Pro plan key via /login mistral — GLM-5.3 fallback for default/task/review; GLM-5.3 Flash for smol/tiny; Large 4 for vision; no omp usage meter)
@@ -45,7 +45,7 @@ retry:
       - mistral/zai-glm-5-3
     smol:
       - mistral/zai-glm-5-3-flash
-      - openai-codex/gpt-5.6-luna
+      - openai-codex/gpt-6-luna
       - xai-oauth/grok-build
     slow:
       - openai-codex/gpt-6.2-sol
@@ -62,14 +62,14 @@ retry:
       - mistral/mistral-large-4
       - xai-oauth/grok-4.7
     commit:
-      - openai-codex/gpt-5.6-luna
+      - openai-codex/gpt-6-luna
       - xai-oauth/grok-build
     advisor:
-      - openai-codex/gpt-5.6-luna
+      - openai-codex/gpt-6-luna
       - xai-oauth/grok-build
     tiny:
       - mistral/zai-glm-5-3-flash
-      - openai-codex/gpt-5.6-luna
+      - openai-codex/gpt-6-luna
       - xai-oauth/grok-composer-2.5-fast
     widget:
       - xai-oauth/grok-composer-2.5-fast

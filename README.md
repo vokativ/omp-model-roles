@@ -58,7 +58,7 @@ whether I want the optional custom roles, and apply nothing until I confirm.
 | Role | Used by OMP for | Primary → fallbacks | Why |
 |---|---|---|---|
 | `default` | the main session | Sonnet 5.6 → GLM-5.3 (`mistral/zai-glm-5-3`) | Sonnet handles everyday work; GLM-5.3 is the only configured fallback and uses a separate quota. |
-| `smol` | prewalk / plan-yolo execution target, agents bound to `@smol` | Sonnet 5.6 → GLM-5.3 Flash → GPT-5.6 Luna → Grok Build | Here `smol` implements after Opus has planned, so it needs a capable model. With a small main pool, use GLM-5.3 Flash or Luna instead. |
+| `smol` | prewalk / plan-yolo execution target, agents bound to `@smol` | Sonnet 5.6 → GLM-5.3 Flash → GPT-6 Luna → Grok Build | Here `smol` implements after Opus has planned, so it needs a capable model. With a small main pool, use GLM-5.3 Flash or Luna instead. |
 | `slow` | deep reasoning (`@slow`), the `architect` agent | Opus 5.6 → Sol 6.2 → Grok 4.7 | Strongest depth model on the largest pool. Each fallback is the depth model of another subscription. |
 | `plan` | the model used while plan mode is active | same chain as `slow` | Planning gets the same depth as `slow`. |
 | `task` | `task` subagents | Sonnet 5.6 → Sol 6.2 → GLM-5.3 → Grok Build | Kept over GLM-5.3 and Gemini 3.8 Flash after a head-to-head ([research](research/TASK-ROLE-EVALUATION.md)). |

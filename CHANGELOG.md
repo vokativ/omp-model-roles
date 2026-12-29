@@ -10,11 +10,11 @@ Anthropic and OpenAI refresh on omp 19.8.14 (owner request, 2026-12-29). Evidenc
 - `anthropic/claude-sonnet-5-5` -> `claude-sonnet-5-6` in `default`, `smol`, `task`, `vision`, `security`.
 - `anthropic/claude-opus-5-5` -> `claude-opus-5-6` in `slow`, `plan` and the three model-level
   `anthropic/claude-fable-*` chains.
-- `openai-codex/gpt-6-luna` -> `openai-codex/gpt-5.6-luna` in the `smol`, `commit`, `advisor`, `tiny` hops.
 - Unchanged, already newest in the catalog: Haiku 5.5, Fable 5.2, Sol 6.2 (`review`/`critical`/hops), Sol 6.1
-  (`security` hop). `gpt-6.3-astra` and `gpt-6.1-terra` not adopted.
+  (`security` hop), `gpt-6-luna`. `gpt-5.6-luna` is an older line (v-earlier upgraded it to `gpt-6-luna`), tried
+  briefly on 2026-12-29 and reverted. `gpt-6.3-astra` and `gpt-6.1-terra` not adopted.
 - Risk: 5.6 regresses on documents and very long multi-file jobs per secondary sources; no OMP benchmark was run
-  (entitlement probes only). Revert to 5.5 / `gpt-6-luna` from git history if quality drops.
+  (entitlement probes only). Revert to 5.5 from git history if quality drops.
 
 ## v46
 
