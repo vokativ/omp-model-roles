@@ -1,6 +1,6 @@
 # OMP model roles: a reasoned setup you can adapt
 
-**Snapshot: 2026-12-29 · v48**. Stale after ~4-6 weeks, or right away if
+**Snapshot: 2026-12-29 · v49**. Stale after ~4-6 weeks, or right away if
 a model below is missing from `omp models`.
 
 This is the owner's [OMP](https://github.com/can1357/oh-my-pi) role and fallback configuration
@@ -57,14 +57,14 @@ whether I want the optional custom roles, and apply nothing until I confirm.
 
 | Role | Used by OMP for | Primary → fallbacks | Why |
 |---|---|---|---|
-| `default` | the main session | Sonnet 5.6 → GLM-5.3 (`mistral/zai-glm-5-3`) | Sonnet handles everyday work; GLM-5.3 is the only configured fallback and uses a separate quota. |
-| `smol` | prewalk / plan-yolo execution target, agents bound to `@smol` | Sonnet 5.6 → GLM-5.3 Flash → GPT-6.1 Terra → Grok Build | Here `smol` implements after Opus has planned, so it needs a capable model. With a small main pool, use GLM-5.3 Flash or Luna instead. |
+| `default` | the main session | Sonnet 5.6 → Mistral 5 Flash (`mistral/mistral-5-flash`) | Sonnet handles everyday work; Mistral 5 Flash is the only configured fallback, reads images and uses a separate quota. |
+| `smol` | prewalk / plan-yolo execution target, agents bound to `@smol` | Sonnet 5.6 → Mistral 5 Flash → GPT-6.1 Terra → Grok Build | Here `smol` implements after Opus has planned, so it needs a capable model. With a small main pool, use Mistral 5 Flash instead ([probes](research/TERRA-MISTRAL5-EVALUATION-2026-12-29.md)). |
 | `slow` | deep reasoning (`@slow`), the `architect` agent | Opus 5.6 → Sol 6.2 → Grok 4.7 | Strongest depth model on the largest pool. Each fallback is the depth model of another subscription. |
 | `plan` | the model used while plan mode is active | same chain as `slow` | Planning gets the same depth as `slow`. |
 | `task` | `task` subagents | Sonnet 5.6 → Sol 6.2 → GLM-5.3 → Grok Build | Kept over GLM-5.3 and Gemini 3.8 Flash after a head-to-head ([research](research/TASK-ROLE-EVALUATION.md)). |
-| `vision` | inspecting images via `read` when the session model is text-only | Sonnet 5.6 → Sol 6.2 → Mistral Large 4 → Grok 4.7 | Sonnet handles images natively. If `default` falls back to text-only GLM-5.3, explicitly ask OMP to use `read` on the attached image to invoke `vision`, or switch to an image-capable session model. |
+| `vision` | inspecting images via `read` when the session model is text-only | Sonnet 5.6 → Sol 6.2 → Mistral 5 Flash → Grok 4.7 | Sonnet handles images natively, and so does `default`'s fallback. Mistral 5 Flash matched Large 4 on accuracy and was faster and cheaper ([test](research/MISTRAL5-VISION-2026-12-29.md)). |
 | `commit` | `omp commit` messages | Haiku 5.5 (low) → Luna → Grok Build | 5.6 s vs 44.8 s for Grok Build on the same commit. Short, bounded work. |
-| `tiny` | session titles and small jobs; `sonic` subagents (override below) | Haiku 5.5 (low) → GLM-5.3 Flash → Luna → Grok Composer 2.5 Fast | Cheapest capable model for frequent tiny calls. |
+| `tiny` | session titles and small jobs; `sonic` subagents (override below) | Haiku 5.5 (low) → Mistral 5 Nano → Luna → Grok Composer 2.5 Fast | Cheapest capable model for frequent tiny calls. |
 | `widget` | live widgets for background jobs | Haiku 5.5 (low) → Grok Composer 2.5 Fast | If unassigned, it resolves like `smol` (Sonnet), which is wasteful for status widgets. |
 | `advisor` | the per-turn advisor, **only if `advisor.enabled`** (off by default and here) | Haiku 5.5 (low) → Luna → Grok Build | A cheap reviewer. It does nothing unless you enable it. |
 | `judge` | semantic `find`, the `auto` thinking level, auto-prewalk, `judge()` in eval, smart stop detection | TypeSafe Jev 1.14 → OpenRouter Jev 1.14 → Jev 1.13 → Liquid d1.2 | Needs a native judgment API. No chat subscription includes one; see [Judge options](#judge-options). |
@@ -75,8 +75,8 @@ instead of Sonnet.
 Other settings in the overlay:
 - `extendedContext: false` caps Codex Sol at 500K, Luna at 272K, and Haiku at 100K to limit quota
   burn; 1M-context models are unaffected.
-- `compaction.modelThresholds` compacts GLM-5.3 at 150k, because turning off extended context
-  doesn't shrink GLM's 1M window.
+- `compaction.modelThresholds` compacts GLM-5.3 and Mistral 5 Flash at 150k, because turning off extended context
+  doesn't shrink their 1M windows.
 - `defaultThinkingLevel: auto` lets the judge pick the thinking effort per prompt.
 - `update.auto: false` because an automatic update (omp 18.18.6) once dropped the
   `google-antigravity` provider; update deliberately instead.
@@ -87,10 +87,10 @@ Other settings in the overlay:
 
 | Login (owner's plan) | What it carries here | Without it |
 |---|---|---|
-| `anthropic` (Claude Max 5x, $100) | `default`/`smol`/`task`/`vision`/`security` on Sonnet, `slow`/`plan` on Opus, `sage` on Fable, `commit`/`advisor`/`tiny`/`widget` on Haiku | `default` → GLM-5.3; `slow`/`plan`/`vision` → Sol; `task`/`smol` → Sol or GLM-5.3; `commit`/`advisor`/`tiny`/`widget` → Luna or GLM-5.3 Flash. For optional `sage`/`security`, pick a replacement or omit the role. Remove the `anthropic/*` fallback entries and model-level chains. Claude Pro is a fifth of Max 5x, so keep it to one or two roles. |
+| `anthropic` (Claude Max 5x, $100) | `default`/`smol`/`task`/`vision`/`security` on Sonnet, `slow`/`plan` on Opus, `sage` on Fable, `commit`/`advisor`/`tiny`/`widget` on Haiku | `default` → Mistral 5 Flash; `slow`/`plan`/`vision` → Sol; `task` → Sol or GLM-5.3; `smol` → Mistral 5 Flash or Terra; `commit`/`advisor`/`tiny`/`widget` → Luna or Mistral 5 Nano. For optional `sage`/`security`, pick a replacement or omit the role. Remove the `anthropic/*` fallback entries and model-level chains. Claude Pro is a fifth of Max 5x, so keep it to one or two roles. |
 | `openai-codex` (ChatGPT Plus, $20) | `review`/`critical` primaries, Sol fallback hops, Terra in `smol`, Luna in `commit`/`advisor`/`tiny` | For `review`/`critical`, use Grok 4.7 or omit the roles. Remove the Codex hops from all chains. |
 | `xai-oauth` (X Premium, $8) | last hop of most chains | Delete those hops. |
-| `mistral` (Education plan, $5.99) | GLM-5.3 fallback for `default`/`task`/`review`, GLM-5.3 Flash for `smol`/`tiny`, Large 4 for `vision` | Keep Sonnet 5.6 as `default` with no configured fallback. Remove the `mistral/*` hops and the GLM compaction threshold. |
+| `mistral` (Education plan, $5.99) | Mistral 5 Flash fallback for `default`/`smol`/`vision`, Mistral 5 Nano for `tiny`, GLM-5.3 for `task`/`review`. Mistral 5 is in Public Preview, which [has no data-collection opt-out](https://docs.mistral.ai/inference/model-lifecycle); if that matters to you, use GLM-5.3, GLM-5.3 Flash and Large 4 instead. | Keep Sonnet 5.6 as `default` with no configured fallback. Remove the `mistral/*` hops and compaction thresholds. |
 | `typesafe` (prepaid API key) | `judge` primary | `judge` → `openrouter/typesafe/jev-1.14` (same price), or one of the other [judge routes](#judge-options). |
 | `openrouter` (prepaid API key) | `judge` fallbacks only | Delete them and keep `judge` on TypeSafe alone. |
 

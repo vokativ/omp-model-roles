@@ -2,6 +2,18 @@
 
 Version history of `model-roles.yml`, newest first. Rationale and evidence live in `research/`.
 
+## v49
+
+Mistral 5 fallbacks (owner decision, 2026-12-29; the owner accepted the Public Preview data terms). Evidence:
+`research/TERRA-MISTRAL5-EVALUATION-2026-12-29.md` and `research/MISTRAL5-VISION-2026-12-29.md`.
+
+- `default`: `mistral/zai-glm-5-3` -> `mistral/mistral-5-flash`, so the fallback can read images.
+- `smol`: `mistral/zai-glm-5-3-flash` -> `mistral/mistral-5-flash`, ahead of `openai-codex/gpt-6.1-terra`.
+- `vision`: `mistral/mistral-large-4` -> `mistral/mistral-5-flash` (equal accuracy, faster, cheaper).
+- `tiny`: `mistral/zai-glm-5-3-flash` -> `mistral/mistral-5-nano`.
+- `compaction.modelThresholds` adds `mistral/mistral-5-flash: "f150000"`. `task` and `review` keep GLM-5.3.
+- Risk: preview models can change silently or be retired with 1 month's notice.
+
 ## v48
 
 `smol` fallback upgrade (owner decision, 2026-12-29). Evidence:

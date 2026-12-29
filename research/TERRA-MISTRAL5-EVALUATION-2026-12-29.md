@@ -1,7 +1,8 @@
 # GPT-6.1 Terra and Mistral 5, 2026-12-29 (v48)
 
 Applied in v48: `openai-codex/gpt-6.1-terra` replaces `openai-codex/gpt-6-luna` in the `smol` chain only.
-Not applied, owner decision: moving Terra ahead of GLM-5.3 Flash, and any Mistral 5 hop.
+Not applied in v48: moving Terra ahead of GLM-5.3 Flash, and any Mistral 5 hop. **Superseded by v49 the same day:** the
+owner accepted the preview terms and Mistral 5 was adopted, see [MISTRAL5-VISION-2026-12-29.md](MISTRAL5-VISION-2026-12-29.md).
 
 ## Published evidence
 

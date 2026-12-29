@@ -6,6 +6,13 @@ billing details, and workflow habits, each as of its dated note — point-in-tim
 Current values: [model-roles.yml](model-roles.yml). Per-version history: [CHANGELOG.md](CHANGELOG.md).
 Methodology: [research/RESEARCH-PLAYBOOK.md](research/RESEARCH-PLAYBOOK.md).*
 
+## 2026-12-29 — v49 Mistral 5 fallbacks
+
+Applied on Omarchy only. Lubuntu kept dropping off the network and the owner chose to skip it for now: last confirmed on
+v48, v49 pending. The owner updates the Mac himself. The owner accepted that Mistral 5 (Public Preview) has no
+data-collection opt-out. Tests: [research/MISTRAL5-VISION-2026-12-29.md](research/MISTRAL5-VISION-2026-12-29.md).
+This settles the open decision in the v48 note below.
+
 ## 2026-12-29 — v48 Terra in `smol`
 
 `gpt-6.1-terra` replaces Luna in the `smol` chain on Omarchy and Lubuntu. The Mac was online but refused SSH (port 22),
