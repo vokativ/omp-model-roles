@@ -6,6 +6,13 @@ billing details, and workflow habits, each as of its dated note — point-in-tim
 Current values: [model-roles.yml](model-roles.yml). Per-version history: [CHANGELOG.md](CHANGELOG.md).
 Methodology: [research/RESEARCH-PLAYBOOK.md](research/RESEARCH-PLAYBOOK.md).*
 
+## 2026-12-29 — v47 model refresh
+
+Sonnet/Opus 5.5 -> 5.6 and Luna 6 -> GPT-5.6 Luna applied on Omarchy and Lubuntu (see
+[research/MODEL-REFRESH-2026-12-29.md](research/MODEL-REFRESH-2026-12-29.md)). Omarchy's Anthropic OAuth
+token had expired; the owner re-logged in during the apply and Opus 5.6 then answered on Omarchy. The v46
+notes below still say "5.5" for the models they describe at that date. Mac not updated (not requested).
+
 ## 2026-12-07 owner decision — v46 bridge and Dec 14 pilot
 
 **Authorized now, fleet-wide (Mac, Omarchy, Lubuntu):** `default` is Sonnet 5.5
