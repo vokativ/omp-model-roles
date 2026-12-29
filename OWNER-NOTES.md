@@ -6,6 +6,12 @@ billing details, and workflow habits, each as of its dated note — point-in-tim
 Current values: [model-roles.yml](model-roles.yml). Per-version history: [CHANGELOG.md](CHANGELOG.md).
 Methodology: [research/RESEARCH-PLAYBOOK.md](research/RESEARCH-PLAYBOOK.md).*
 
+## 2026-12-29 — v48 Terra in `smol`
+
+`gpt-6.1-terra` replaces Luna in the `smol` chain on Omarchy and Lubuntu. The Mac was online but refused SSH (port 22),
+so it is not updated. Terra-first order and Mistral 5 hops were probed and await an owner decision:
+[research/TERRA-MISTRAL5-EVALUATION-2026-12-29.md](research/TERRA-MISTRAL5-EVALUATION-2026-12-29.md).
+
 ## 2026-12-29 — v47 model refresh
 
 Sonnet/Opus 5.5 -> 5.6 applied (Luna stays `gpt-6-luna`; a swap to `gpt-5.6-luna` was reverted, it is the older line) on Omarchy and Lubuntu (see

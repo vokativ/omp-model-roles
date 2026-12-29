@@ -1,6 +1,6 @@
 # OMP model roles: a reasoned setup you can adapt
 
-**Snapshot: 2026-12-29 · v47**. Stale after ~4-6 weeks, or right away if
+**Snapshot: 2026-12-29 · v48**. Stale after ~4-6 weeks, or right away if
 a model below is missing from `omp models`.
 
 This is the owner's [OMP](https://github.com/can1357/oh-my-pi) role and fallback configuration
@@ -58,7 +58,7 @@ whether I want the optional custom roles, and apply nothing until I confirm.
 | Role | Used by OMP for | Primary → fallbacks | Why |
 |---|---|---|---|
 | `default` | the main session | Sonnet 5.6 → GLM-5.3 (`mistral/zai-glm-5-3`) | Sonnet handles everyday work; GLM-5.3 is the only configured fallback and uses a separate quota. |
-| `smol` | prewalk / plan-yolo execution target, agents bound to `@smol` | Sonnet 5.6 → GLM-5.3 Flash → GPT-6 Luna → Grok Build | Here `smol` implements after Opus has planned, so it needs a capable model. With a small main pool, use GLM-5.3 Flash or Luna instead. |
+| `smol` | prewalk / plan-yolo execution target, agents bound to `@smol` | Sonnet 5.6 → GLM-5.3 Flash → GPT-6.1 Terra → Grok Build | Here `smol` implements after Opus has planned, so it needs a capable model. With a small main pool, use GLM-5.3 Flash or Luna instead. |
 | `slow` | deep reasoning (`@slow`), the `architect` agent | Opus 5.6 → Sol 6.2 → Grok 4.7 | Strongest depth model on the largest pool. Each fallback is the depth model of another subscription. |
 | `plan` | the model used while plan mode is active | same chain as `slow` | Planning gets the same depth as `slow`. |
 | `task` | `task` subagents | Sonnet 5.6 → Sol 6.2 → GLM-5.3 → Grok Build | Kept over GLM-5.3 and Gemini 3.8 Flash after a head-to-head ([research](research/TASK-ROLE-EVALUATION.md)). |
@@ -88,7 +88,7 @@ Other settings in the overlay:
 | Login (owner's plan) | What it carries here | Without it |
 |---|---|---|
 | `anthropic` (Claude Max 5x, $100) | `default`/`smol`/`task`/`vision`/`security` on Sonnet, `slow`/`plan` on Opus, `sage` on Fable, `commit`/`advisor`/`tiny`/`widget` on Haiku | `default` → GLM-5.3; `slow`/`plan`/`vision` → Sol; `task`/`smol` → Sol or GLM-5.3; `commit`/`advisor`/`tiny`/`widget` → Luna or GLM-5.3 Flash. For optional `sage`/`security`, pick a replacement or omit the role. Remove the `anthropic/*` fallback entries and model-level chains. Claude Pro is a fifth of Max 5x, so keep it to one or two roles. |
-| `openai-codex` (ChatGPT Plus, $20) | `review`/`critical` primaries, Sol fallback hops, Luna fallback hops | For `review`/`critical`, use Grok 4.7 or omit the roles. Remove the Codex hops from all chains. |
+| `openai-codex` (ChatGPT Plus, $20) | `review`/`critical` primaries, Sol fallback hops, Terra in `smol`, Luna in `commit`/`advisor`/`tiny` | For `review`/`critical`, use Grok 4.7 or omit the roles. Remove the Codex hops from all chains. |
 | `xai-oauth` (X Premium, $8) | last hop of most chains | Delete those hops. |
 | `mistral` (Education plan, $5.99) | GLM-5.3 fallback for `default`/`task`/`review`, GLM-5.3 Flash for `smol`/`tiny`, Large 4 for `vision` | Keep Sonnet 5.6 as `default` with no configured fallback. Remove the `mistral/*` hops and the GLM compaction threshold. |
 | `typesafe` (prepaid API key) | `judge` primary | `judge` → `openrouter/typesafe/jev-1.14` (same price), or one of the other [judge routes](#judge-options). |

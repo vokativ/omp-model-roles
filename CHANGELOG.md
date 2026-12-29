@@ -2,6 +2,17 @@
 
 Version history of `model-roles.yml`, newest first. Rationale and evidence live in `research/`.
 
+## v48
+
+`smol` fallback upgrade (owner decision, 2026-12-29). Evidence:
+`research/TERRA-MISTRAL5-EVALUATION-2026-12-29.md`.
+
+- `openai-codex/gpt-6-luna` -> `openai-codex/gpt-6.1-terra` in the `smol` chain only: `smol` writes code, and Terra
+  is far stronger there. It uses about 5-10x more Plus allowance per token.
+- `commit`, `advisor` and `tiny` keep `gpt-6-luna`.
+- Evaluated, not applied: Terra ahead of GLM-5.3 Flash; Mistral 5 Flash and Nano (Public Preview, no data-collection
+  opt-out).
+
 ## v47
 
 Anthropic and OpenAI refresh on omp 19.8.14 (owner request, 2026-12-29). Evidence:
