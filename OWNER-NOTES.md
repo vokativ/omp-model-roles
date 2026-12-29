@@ -6,6 +6,18 @@ billing details, and workflow habits, each as of its dated note — point-in-tim
 Current values: [model-roles.yml](model-roles.yml). Per-version history: [CHANGELOG.md](CHANGELOG.md).
 Methodology: [research/RESEARCH-PLAYBOOK.md](research/RESEARCH-PLAYBOOK.md).*
 
+## 2026-12-29 — v51 Claude Pro reallocation
+
+The Claude plan is now Pro (was Max 5x). Omarchy's Claude use from 2026-11-09 to 12-07 averaged about $770 a week at list
+prices: Sonnet subagents 35%, Opus subagents 34%, Opus main chat 26%. A
+[third-party measurement](https://wokey.ai/claude-vs-codex-limits) puts Pro at about $250 a week and ChatGPT Plus at
+about $97. Claude usage counts half until 2027-01-03
+([offer](https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion)), so re-check the meters after
+that. Older notes below that call Claude Max the workhorse pool are historical.
+
+Applied on Omarchy (all five changed roles answered) and on Lubuntu, which also received v49 and v50. Lubuntu's config
+matches, but it had no working DNS at the time, so no model call was confirmed there. The owner updates the Mac himself.
+
 ## 2026-12-29 — v50 dead Grok fallback
 
 `xai-oauth/grok-build` failed with a 404 in a real subagent run and in a direct probe, although `omp models` still lists

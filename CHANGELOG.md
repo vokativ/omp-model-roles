@@ -2,6 +2,17 @@
 
 Version history of `model-roles.yml`, newest first. Rationale and evidence live in `research/`.
 
+## v51
+
+Reallocation for the move from Claude Max 5x to Claude Pro, a fifth of the limits (owner decision, 2026-12-29).
+
+- `default`: adds `openai-codex/gpt-6.2-sol` as first fallback, ahead of Mistral 5 Flash.
+- `slow`, `plan`: Opus 5.6 pinned to `:medium` to limit quota burn.
+- `sage`: `anthropic/claude-fable-5-2` -> `anthropic/claude-opus-5-6:medium`. Fable returns `credits_required` on Pro.
+- `smol`: primary Sonnet 5.6 -> `mistral/mistral-5-flash`; Sonnet becomes its first fallback.
+- `task` stays on Sonnet 5.6 (owner choice, for quality). It was the largest Claude load, so watch the weekly meter.
+- `gpt-6.3-astra` considered for the backup and not adopted: 4x Sol's credit rate per token.
+
 ## v50
 
 - Fix: `xai-oauth/grok-build` returns 404 ("does not exist or your team does not have access"), so it was a dead last
