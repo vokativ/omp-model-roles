@@ -169,3 +169,7 @@ scripts/check-live.sh  diff model-roles.yml against the live config
 scripts/omp-spend.sh   per-day recorded spend for one provider from session logs
 scripts/omp-wt/        Git worktree helper for parallel OMP sessions (see its README)
 ```
+
+## License
+
+Distributed under the **GNU General Public License v3.0 only** (`GPL-3.0-only`); see [`LICENSE`](LICENSE).
